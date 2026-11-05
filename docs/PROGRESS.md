@@ -1,0 +1,281 @@
+# Progress
+
+Status of every requirement ID in docs/PRD.md. Status values: Not started, In progress, Done, Blocked.
+Updated by Claude at every P-END.
+
+## ING
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| ING-01 | Import from SD/CFexpress reader, camera over USB-C (PTP/MTP), Files app and external SSD | P0 | Not started | |  |
+| ING-02 | Show embedded JPEG previews within 1 s of card mount, before copying | P0 | Not started | |  |
+| ING-03 | Select by date, folder, rating set in camera, or protected flag | P0 | Not started | |  |
+| ING-04 | Copy with checksum (xxHash64) verification; resume after interruption | P0 | Not started | |  |
+| ING-05 | Simultaneous primary + backup destination (internal + external SSD) | P0 | Not started | |  |
+| ING-06 | Rename templates with tokens: date, time, camera serial, sequence, job name | P0 | Not started | |  |
+| ING-07 | Pair RAW+JPEG and dual-slot duplicates; user chooses which to keep | P0 | Not started | |  |
+| ING-08 | Apply IPTC template, keywords and develop preset on import | P0 | Not started | |  |
+| ING-09 | Import in background while culling already-copied files | P0 | Not started | |  |
+| ING-10 | Optional "eject when done" and "format reminder" | P1 | Not started | |  |
+| ING-11 | Reference files in place (no copy) from external drives | P1 | Not started | |  |
+
+## TET
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| TET-01 | Wired USB-C tethering for Canon, Nikon, Sony, Fujifilm (vendor SDKs or libgphoto2 port) | P1 | Not started | | Drop libgphoto2 option (review C10) |
+| TET-02 | Live view with focus peaking, histogram and remote shutter, ISO, aperture, speed | P1 | Not started | |  |
+| TET-03 | Wireless tethering that transfers embedded JPEG instantly and the RAW in background, ma... | P1 | Not started | |  |
+| TET-04 | Auto-apply next-capture adjustments | P1 | Not started | |  |
+| TET-05 | Client view: mirror selected images to a second device on the local network, view-only,... | P2 | Not started | |  |
+
+## LIB
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| LIB-01 | File-based library: originals stay in user-visible folders; database is an index that c... | P0 | Not started | |  |
+| LIB-02 | Jobs (sessions) and collections; smart collections by any metadata or edit field | P0 | Not started | |  |
+| LIB-03 | Virtual copies with independent edits | P0 | Not started | |  |
+| LIB-04 | Full non-destructive edit history per image, stored in the sidecar | P0 | Not started | |  |
+| LIB-05 | Snapshots (named states) | P0 | Not started | |  |
+| LIB-06 | Full-text and faceted search: camera, lens, ISO, date, rating, keyword, face cluster, l... | P0 | Not started | |  |
+| LIB-07 | Smart previews (2560 px lossy DNG) to edit when originals are offline | P0 | Not started | |  |
+| LIB-08 | Optional end-to-end encrypted sync between user devices over local network or user's ow... | P1 | Not started | |  |
+| LIB-09 | Import of Lightroom Classic catalogs and XMP, with a migration report | P1 | Not started | |  |
+
+## CUL
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| CUL-01 | Full-screen loupe using embedded previews; next image under 80 ms | P0 | Not started | |  |
+| CUL-02 | Flags (pick/reject), 0 to 5 stars, 6 colour labels; hardware keyboard shortcuts and Pen... | P0 | Not started | |  |
+| CUL-03 | Synced 100% zoom at the same point across consecutive images | P0 | Not started | |  |
+| CUL-04 | Compare (2-up) and survey (up to 9) views | P0 | Not started | |  |
+| CUL-05 | Auto-stack bursts by time gap and visual similarity | P0 | Not started | |  |
+| CUL-06 | On-device AI scores: focus on eyes, closed eyes, blink, motion blur, exposure, duplicat... | P0 | Not started | |  |
+| CUL-07 | "Best of stack" suggestion the user confirms | P1 | Not started | |  |
+| CUL-08 | Face clusters to check every guest appears (event coverage report) | P1 | Not started | |  |
+| CUL-09 | Personal culling model learns from the user's past picks | P2 | Not started | |  |
+
+## RAW
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| RAW-01 | Decode RAW from Canon, Nikon, Sony, Fujifilm (incl. X-Trans), Panasonic, OM System, Lei... | P0 | Not started | |  |
+| RAW-02 | New camera support within 30 days of release | P0 | Not started | |  |
+| RAW-03 | Demosaic: AMaZE/RCD for Bayer, Markesteijn for X-Trans; GPU (Metal/Vulkan) | P0 | Not started | |  |
+| RAW-04 | Camera profiles: DCP and ICC input profiles; user-created profiles from a ColorChecker ... | P0 | Not started | |  |
+| RAW-05 | Lens corrections: Lensfun database plus embedded lens data; distortion, vignetting, CA | P0 | Not started | |  |
+| RAW-06 | Highlight reconstruction | P0 | Not started | |  |
+| RAW-07 | AI denoise on RAW (pre-demosaic) on device, under 10 s for 45 MP on M-series iPad | P0 | Not started | |  |
+| RAW-08 | AI super-resolution 2x | P1 | Not started | | Superseded by AIE-02 (review C3) |
+| RAW-09 | Scene-referred, 32-bit float pipeline in a wide working space (Rec.2020 linear) | P0 | Not started | |  |
+
+## ADJ
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| ADJ-01 | White balance (temperature/tint, picker, presets) | P0 | Not started | |  |
+| ADJ-02 | Exposure, contrast, highlights, shadows, whites, blacks | P0 | Not started | |  |
+| ADJ-03 | Tone curves: parametric, point, and per channel R/G/B, plus luminance-only curve | P0 | Not started | |  |
+| ADJ-04 | HSL / colour mixer with 8 bands and adjustable band edges | P0 | Not started | |  |
+| ADJ-05 | Point colour: pick a colour, adjust hue/sat/lum with range and falloff | P0 | Not started | |  |
+| ADJ-06 | Colour grading wheels (shadows, mids, highlights, global) with balance and blending | P0 | Not started | |  |
+| ADJ-07 | Channel mixer (incl. infrared and monochrome mixes) and calibration panel | P0 | Not started | |  |
+| ADJ-08 | Texture, clarity, dehaze, vibrance, saturation | P0 | Not started | |  |
+| ADJ-09 | Sharpening (capture + output), grain, vignette | P0 | Not started | |  |
+| ADJ-10 | Import 3D LUTs (.cube) as a layer with opacity | P0 | Not started | |  |
+| ADJ-11 | Black and white with film-style colour filters | P0 | Not started | |  |
+
+## LOC
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| LOC-01 | Adjustment layers with opacity and blend modes; any global tool available per layer | P0 | Not started | |  |
+| LOC-02 | AI masks on device: subject, sky, background, people, person parts (skin, hair, eyes, l... | P0 | Not started | |  |
+| LOC-03 | Brush with Apple Pencil pressure and tilt for size, flow and feather | P0 | Not started | |  |
+| LOC-04 | Linear and radial gradients | P0 | Not started | |  |
+| LOC-05 | Range masks: luminance, colour, depth (when available) | P0 | Not started | |  |
+| LOC-06 | Mask maths: add, subtract, intersect, invert | P0 | Not started | |  |
+| LOC-07 | Masks re-computed per image when synced across a batch | P0 | Not started | |  |
+| LOC-08 | Mask overlay views (colour, B/W, red overlay) | P0 | Not started | |  |
+
+## RET
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| RET-01 | Heal, clone and content-aware remove (on-device inpainting; no invented subjects) | P0 | Not started | |  |
+| RET-02 | Pixel layers with rasterised edits stored as separate lossless tiles in the sidecar pac... | P0 | Not started | |  |
+| RET-03 | Frequency separation: 2-band and 3-band, with Gaussian and edge-preserving blurs, auto-... | P0 | Not started | |  |
+| RET-04 | Dodge and burn on neutral layers with Pencil pressure, with a luminosity helper view | P0 | Not started | |  |
+| RET-05 | AI skin smoothing that keeps texture, with strength slider and mask | P0 | Not started | |  |
+| RET-06 | Face-aware liquify (eyes, nose, mouth, face shape) and free liquify | P1 | Not started | |  |
+| RET-07 | Dust spot visualiser and auto dust removal synced across images | P0 | Not started | |  |
+| RET-08 | Reflection and glare reduction | P2 | Not started | | Superseded by AIE-04 (review C4) |
+
+## GEO
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| GEO-01 | Crop with aspect presets, custom ratios, overlays (thirds, golden, grid) | P0 | Not started | |  |
+| GEO-02 | Straighten, auto-level, Upright (auto, vertical, guided) and manual transform | P0 | Not started | |  |
+| GEO-03 | HDR merge to DNG (bracket alignment, deghosting) | P1 | Not started | |  |
+| GEO-04 | Panorama merge (spherical, cylindrical, perspective) | P1 | Not started | |  |
+| GEO-05 | Focus stacking of up to 100 frames with alignment and depth map | P1 | Not started | |  |
+
+## BAT
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| BAT-01 | Copy and paste settings with a checklist of which modules | P0 | Not started | |  |
+| BAT-02 | Sync settings across a selection; auto-sync mode | P0 | Not started | |  |
+| BAT-03 | Match exposure and white balance across a set to a reference image | P0 | Not started | |  |
+| BAT-04 | Presets and adaptive presets (masks recompute per image) | P0 | Not started | |  |
+| BAT-05 | Personal Style Model: trains on device from 200+ of the user's finished edits; predicts... | P0 | Not started | |  |
+| BAT-06 | Style suggestions are fully editable sliders, never baked pixels; confidence shown per ... | P0 | Not started | |  |
+| BAT-07 | Multiple style profiles (e.g. "Wedding warm", "Editorial B/W") | P1 | Not started | |  |
+| BAT-08 | Model retrains incrementally as the user corrects suggestions | P1 | Not started | |  |
+| BAT-09 | Export and import of a style profile file (for studios with second shooters) | P1 | Not started | |  |
+
+## META
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| META-01 | Full EXIF/MakerNotes viewer incl. focus point overlay | P0 | Not started | |  |
+| META-02 | Full IPTC Core and Extension editor; fields can be shown or hidden | P0 | Not started | |  |
+| META-03 | IPTC templates and variables ({date}, {city}, {filename}); apply on import or later | P0 | Not started | |  |
+| META-04 | Batch captioning of a selection | P0 | Not started | |  |
+| META-05 | Code replacements (e.g. `#jd` expands to a player's full name and number), importable a... | P0 | Not started | |  |
+| META-06 | Hierarchical keywords with synonyms and keyword sets | P0 | Not started | |  |
+| META-07 | GPS from EXIF, from a GPX track, or from map placement | P1 | Not started | |  |
+| META-08 | Voice-to-caption on device | P1 | Not started | |  |
+
+## CLR
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| CLR-01 | Colour-managed rendering in every view with ICC v4 | P0 | Not started | |  |
+| CLR-02 | Display profiling: connect a supported colorimeter (Calibrite, Datacolor via USB-C) and... | P0 | Not started | |  |
+| CLR-03 | Display validation report with Delta E 2000 values | P0 | Not started | |  |
+| CLR-04 | Guidance and checks: True Tone, Night Shift, Reduce White Point and auto-brightness war... | P0 | Not started | |  |
+| CLR-05 | Soft proofing with printer/paper ICC profiles; gamut warning overlay | P0 | Not started | |  |
+| CLR-06 | Highlight and shadow clipping warnings | P0 | Not started | |  |
+| CLR-07 | HDR editing on HDR displays; export with gain maps (JPEG Ultra HDR, HEIC, AVIF) | P1 | Not started | | PRD table says P1; HDR-01 promotes to P0 (review C2) |
+
+## EXP
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| EXP-01 | Export JPEG, 8/16-bit TIFF, PNG, DNG, HEIC, AVIF, JPEG XL, layered PSD/TIFF | P0 | Not started | |  |
+| EXP-02 | Export presets: size, resolution, colour space, output sharpening, metadata scope, file... | P0 | Not started | |  |
+| EXP-03 | Watermarks (text and image) with placement rules | P0 | Not started | |  |
+| EXP-04 | Background export queue with progress and notification | P0 | Not started | |  |
+| EXP-05 | FTP, SFTP and FTPS upload with multiple saved destinations, queue and retry | P0 | Not started | |  |
+| EXP-06 | Share to Files, Photos, AirDrop, email | P0 | Not started | |  |
+| EXP-07 | Client proofing gallery: user-hosted (S3, Backblaze B2, own server) static gallery with... | P2 | Not started | | PLT-02 says promoted to P1 (review C5) |
+| EXP-08 | Round-trip to other apps (Photoshop, Affinity) via Files with edits preserved | P1 | Not started | |  |
+
+## AUT
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| AUT-01 | Read and preserve C2PA manifests from cameras | P0 | Not started | |  |
+| AUT-02 | Append signed C2PA actions for every edit on export; mark any AI-assisted step | P0 | Not started | |  |
+| AUT-03 | Open Edit Format (OEF) sidecar: documented JSON schema with full history (see 6.4) | P0 | Not started | |  |
+| AUT-04 | XMP fallback write for basic settings (crop, WB, exposure, ratings, keywords) | P0 | Not started | |  |
+| AUT-05 | Export "edit bundle": originals + sidecars + rendered previews in a folder structure | P0 | Not started | |  |
+
+## AIE
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| AIE-01 | AI Sharpen: recover motion blur and missed focus on RAW and JPEG, strength slider, on d... | P0 | Not started | |  |
+| AIE-02 | AI upscale 2x and 4x on device, up to 100 MP output; replaces RAW-08 | P0 | Not started | |  |
+| AIE-03 | Lens Blur: AI depth map, tap to set focus plane, aperture and bokeh shape controls, edi... | P0 | Not started | |  |
+| AIE-04 | Distraction removal: people, wires and power lines, reflections in glass, including the... | P0 | Not started | |  |
+| AIE-05 | Auto blemish and acne removal with a single strength slider, keeps freckles and moles b... | P0 | Not started | |  |
+| AIE-06 | Smart suggestions: per-image edits predicted by the user's own style model, one-tap app... | P0 | Not started | |  |
+| AIE-07 | Mask refinement: feather and edge sliders on every AI mask; hair and fur edge refine | P0 | Not started | |  |
+| AIE-08 | Natural-language search on device ("bride laughing by the window", "blue jersey #10") u... | P0 | Not started | |  |
+| AIE-09 | Auto horizon and perspective suggestions | P1 | Not started | |  |
+| AIE-10 | AI colour match: copy the look of a reference image onto another, as editable sliders | P1 | Not started | |  |
+
+## GEN
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| GEN-01 | Generative Expand up to 25% beyond the frame, on-device model | P1 | Not started | |  |
+| GEN-02 | Generative Fill with a text prompt: on-device model, or the user's own API key for a pr... | P1 | Not started | |  |
+| GEN-03 | Every generative step is marked in C2PA and shown as a badge in the library; exports ca... | P1 | Not started | |  |
+| GEN-04 | Generative tools are off by default, never run during ingest or batch, and cannot be pa... | P0 | Not started | | Not scheduled in playbook (review C12) |
+
+## CMP
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| CMP-01 | Selections: lasso, quick select, select subject, colour range; save selection as mask | P1 | Not started | |  |
+| CMP-02 | Place other images as layers with free transform, layer masks and blend modes | P1 | Not started | |  |
+| CMP-03 | Colour and light harmonise between layers (match white balance, exposure, colour) | P1 | Not started | |  |
+| CMP-04 | Text layers for titles and watermarks, with fonts from Files | P1 | Not started | |  |
+
+## CAP
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| CAP-01 | Pro camera on iPhone and iPad: RAW/ProRAW, manual ISO, shutter, focus, white balance | P1 | Not started | |  |
+| CAP-02 | Focus peaking, zebras, live histogram, level | P1 | Not started | |  |
+| CAP-03 | Exposure and focus bracketing that feeds GEO-03 and GEO-05 | P1 | Not started | |  |
+| CAP-04 | Signed C2PA at capture | P1 | Not started | |  |
+
+## HDR
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| HDR-01 | HDR headroom limit slider and SDR preview of HDR edits; CLR-07 becomes P0 | P0 | Not started | |  |
+
+## PLT
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| PLT-01 | In-app interactive tutorials for each tool, offline | P1 | Not started | |  |
+| PLT-02 | Web viewer for client galleries (EXP-07 promoted to P1) | P1 | Not started | |  |
+| PLT-03 | Plugin SDK: sandboxed WebAssembly filters with a declared parameter UI | P2 | Not started | |  |
+| PLT-04 | macOS app on the same engine and OEF | P2 | Not started | |  |
+
+## NFR
+
+| ID | Short title | Priority | Status | Tests | Notes |
+| --- | --- | --- | --- | --- | --- |
+| NFR-P1 | Cull next image (embedded preview): under 80 ms | P0 | Not started | | |
+| NFR-P2 | First full-quality render on opening an image: under 600 ms | P0 | Not started | | |
+| NFR-P3 | Slider drag preview update: 60 fps (120 fps on ProMotion) | P0 | Not started | | |
+| NFR-P4 | 100% zoom: under 150 ms | P0 | Not started | | |
+| NFR-P5 | Ingest throughput (UHS-II reader): at least 200 MB/s, limited by the card | P0 | Not started | | |
+| NFR-P6 | AI subject mask: under 1.5 s | P0 | Not started | | |
+| NFR-P7 | AI denoise: under 10 s | P0 | Not started | | |
+| NFR-P8 | Batch export, full-res JPEG: at least 60 images per minute | P0 | Not started | | |
+| NFR-P9 | Style model training (500 images): under 5 minutes, on charger | P0 | Not started | | |
+| NFR-P10 | Library with 100,000 assets: search results under 300 ms | P0 | Not started | | |
+| NFR-R1 | No original file is ever modified; all edits live in sidecars. | P0 | Not started | | |
+| NFR-R2 | Sidecar writes are atomic (write to temp, fsync, rename). | P0 | Not started | | |
+| NFR-R3 | Database is a rebuildable cache; "Rebuild from sidecars" restores everything. | P0 | Not started | | |
+| NFR-R4 | Crash-free sessions at least 99.8%. | P0 | Not started | | |
+| NFR-R5 | Autosave edit state every 2 s and on backgrounding. | P0 | Not started | | |
+| NFR-R6 | Thermal management: long jobs pause or slow down when the device is thermally critical ... | P0 | Not started | | |
+| NFR-S1 | All editing, AI and culling run on device; no network call unless the user starts sync,... | P0 | Not started | | |
+| NFR-S2 | No analytics by default; opt-in crash reports with image data stripped. | P0 | Not started | | |
+| NFR-S3 | User images are never used to train any shared model. | P0 | Not started | | |
+| NFR-S4 | FTP/SFTP credentials stored in Keychain / Android Keystore. | P0 | Not started | | |
+| NFR-S5 | Optional app lock (Face ID / biometrics) and per-job encryption at rest. | P0 | Not started | | |
+| NFR-S6 | GDPR compliant; the app holds no personal data on our servers beyond licence records. | P0 | Not started | | |
+
+## Counts
+
+ING 11, TET 5, LIB 9, CUL 9, RAW 9, ADJ 11, LOC 8, RET 8, GEO 5, BAT 9, META 8, CLR 7, EXP 8, AUT 5, AIE 10, GEN 4, CMP 4, CAP 4, HDR 1, PLT 4, NFR 22.
+Total: 161 IDs.
+
+Duplicates found: none. Unclear priority: CLR-07, EXP-07, RAW-08, RET-08 (see docs/PRD-REVIEW.md).
+
+## Sub-steps
+
+(none yet)

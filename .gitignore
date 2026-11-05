@@ -1,0 +1,15 @@
+build/
+core-rs/target/
+apps/ios/LumenCore/.build/
+.swiftpm/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+secrets/
+.env
+*.p12
+*.mobileprovision
+tests/golden/raw/*
+!tests/golden/raw/.gitkeep
+tests/golden/out/
