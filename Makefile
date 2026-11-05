@@ -1,0 +1,73 @@
+# Lumen Pro — top-level build (playbook 1.1).
+# Targets: core, rs, ios, test, ios-test, golden, perf, lint.
+
+BUILD      := build
+SWIFT_PKG  := apps/ios/LumenCore
+JOBS       ?= $(shell sysctl -n hw.ncpu 2>/dev/null || echo 4)
+
+.PHONY: all core core-test core-asan core-tsan rs rs-test swift-test ios ios-test \
+        test golden golden-update perf lint clean
+
+all: core rs
+
+# --- C++ core -----------------------------------------------------------------
+core:
+	cmake -S core -B $(BUILD)/core -DCMAKE_BUILD_TYPE=Release
+	cmake --build $(BUILD)/core -j $(JOBS)
+
+core-test: core
+	ctest --test-dir $(BUILD)/core --output-on-failure
+
+core-asan:
+	cmake -S core -B $(BUILD)/core-asan -DCMAKE_BUILD_TYPE=Debug -DLUMEN_SANITIZER=address
+	cmake --build $(BUILD)/core-asan -j $(JOBS)
+	ctest --test-dir $(BUILD)/core-asan --output-on-failure
+
+core-tsan:
+	cmake -S core -B $(BUILD)/core-tsan -DCMAKE_BUILD_TYPE=Debug -DLUMEN_SANITIZER=thread
+	cmake --build $(BUILD)/core-tsan -j $(JOBS)
+	ctest --test-dir $(BUILD)/core-tsan --output-on-failure
+
+# --- Rust core ----------------------------------------------------------------
+rs:
+	cd core-rs && cargo build --workspace
+
+rs-test:
+	cd core-rs && cargo test --workspace
+
+# --- Swift package (C ABI bridge) ----------------------------------------------
+swift-test:
+	cd $(SWIFT_PKG) && swift test
+
+# --- iOS app (needs full Xcode, not just the Command Line Tools) -------------
+ios:
+	@command -v xcodegen >/dev/null || { echo "xcodegen missing: brew install xcodegen"; exit 1; }
+	cd apps/ios && xcodegen generate
+	xcodebuild -project apps/ios/Lumen.xcodeproj -scheme Lumen \
+	  -destination 'generic/platform=iOS Simulator' build
+
+ios-test:
+	@command -v xcodegen >/dev/null || { echo "xcodegen missing: brew install xcodegen"; exit 1; }
+	cd apps/ios && xcodegen generate
+	xcodebuild -project apps/ios/Lumen.xcodeproj -scheme Lumen \
+	  -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M4)' test
+
+# --- Aggregate ---------------------------------------------------------------
+test: core-test rs-test swift-test
+
+golden:
+	@echo "Golden harness lands in playbook step 1.3 (needs sample RAWs in tests/golden/raw)."; exit 1
+
+golden-update:
+	@test "$(CONFIRM)" = "1" || { echo "Refusing: pass CONFIRM=1"; exit 1; }
+	@echo "Golden harness lands in playbook step 1.3."; exit 1
+
+perf:
+	@echo "Perf harness lands in playbook step 1.3."; exit 1
+
+lint:
+	find core -name '*.cpp' -o -name '*.h' | xargs clang-format --dry-run --Werror
+	cd core-rs && cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings
+
+clean:
+	rm -rf $(BUILD) core-rs/target $(SWIFT_PKG)/.build

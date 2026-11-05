@@ -1,0 +1,19 @@
+[package]
+name = "oef"
+description = "Open Edit Format (OEF) v1: read, validate, write, history, migrate, index (PRD 6.4, AUT-03)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+jsonschema.workspace = true
+xxhash-rust.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

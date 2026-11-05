@@ -1,0 +1,13 @@
+[package]
+name = "lumen_ffi"
+description = "C ABI over the Rust core (OEF, C2PA, net, crypto). The only crate allowed to use unsafe."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+oef = { path = "../oef" }

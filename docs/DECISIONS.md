@@ -16,11 +16,11 @@ Template:
 - Options considered: (a) C ABI with opaque handles; (b) Swift/C++ interop directly on C++ headers; (c) a Rust-only core with `cbindgen`.
 - Reason: (a) works identically from Swift (module map) and Kotlin (JNI), which is the PRD 6.1 rule. Swift/C++ interop (b) does not help Android. (c) would leave the GPU pipeline outside C++, against PRD 6.2.
 
-## ADR-002 — OEF numeric units live in the key suffix
+## ADR-002 — OEF numeric units are declared in the schema
 - Date: 2026-11-05
-- Decision: A numeric field with a physical unit carries it as a key suffix (`temp_k`, `exposure_ev`, `angle_deg`). Unitless sliders use a documented range in the schema (`-100..100`, or `0..1` for opacity/normalised coordinates), and the schema `description` states the unit.
-- Options considered: (a) unit suffix in key, matching the PRD 6.4 example; (b) `{"value": x, "unit": "ev"}` objects for every slider.
-- Reason: (a) matches the PRD example and keeps files readable; (b) doubles file size and complicates every reader. Raised as a PRD inconsistency in docs/PRD-REVIEW.md, item 2.3.
+- Decision: Field names follow the PRD 6.4 example exactly (`temp_k`, `exposure_ev`, `contrast`, `angle`). Every numeric field in `spec/oef/schema.json` carries an `x-unit` annotation (`kelvin`, `EV (stops)`, `degrees`, `slider (-100..100)`, `fraction`, `normalised`). A test fails if any numeric field lacks one.
+- Options considered: (a) unit in the schema; (b) rename every key with a unit suffix (`angle_deg`); (c) `{"value": x, "unit": "ev"}` objects in every file.
+- Reason: (a) keeps the PRD example valid and files small, and still states every unit in one machine-readable place. (b) breaks the PRD example. (c) doubles file size and complicates every reader. Raised as a PRD inconsistency in docs/PRD-REVIEW.md, item 2.3.
 
 ## ADR-003 — Virtual copies and snapshots inside the OEF package
 - Date: 2026-11-05

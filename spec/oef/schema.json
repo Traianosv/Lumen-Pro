@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lumen.pro/spec/oef/1.0/schema.json",
+  "title": "Open Edit Format (OEF) 1.0",
+  "description": "Sidecar format for non-destructive photo edits (Lumen Pro PRD 6.4, AUT-03). Published under CC BY 4.0. Every numeric field states its unit in the x-unit annotation (ADR-002).",
+  "$defs": {
+    "edit": {
+      "title": "edit.json",
+      "description": "Current settings, layers, masks (vector recipes) and metadata of one image or virtual copy.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["oef_version", "asset", "engine", "global"],
+      "properties": {
+        "oef_version": {
+          "description": "Format version, MAJOR.MINOR. Readers must reject a higher MAJOR.",
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "asset": { "$ref": "#/$defs/asset" },
+        "engine": { "$ref": "#/$defs/engine" },
+        "copy": { "$ref": "#/$defs/copy" },
+        "global": { "$ref": "#/$defs/global" },
+        "layers": {
+          "type": "array",
+          "maxItems": 256,
+          "items": { "$ref": "#/$defs/layer" }
+        },
+        "crop": { "$ref": "#/$defs/crop" },
+        "meta": { "$ref": "#/$defs/meta" },
+        "snapshots": {
+          "description": "Named states (LIB-05, ADR-003).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/snapshot" }
+        },
+        "extensions": {
+          "description": "Vendor data, keyed by reverse-DNS name (e.g. com.example.app). Readers must preserve unknown keys.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z0-9]+(\\.[a-z0-9_-]+)+$" }
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "xxhash64"],
+      "properties": {
+        "id": {
+          "description": "Stable asset UUID (lower-case, hyphenated).",
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "source": {
+          "description": "File name of the original, relative to the sidecar package's parent folder. The original is never modified (NFR-R1).",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^/\\\\]+$"
+        },
+        "xxhash64": {
+          "description": "XXH64 (seed 0) of the original file, 16 lower-case hex digits.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      }
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "process"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+" },
+        "process": {
+          "description": "Render process version. Old edits render identically after engine updates by keeping their process number.",
+          "type": "integer",
+          "minimum": 1,
+          "x-unit": "none"
+        }
+      }
+    },
+    "copy": {
+      "description": "Present only in copies/<id>/edit.json (virtual copy, LIB-03, ADR-003).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+        "name": { "type": "string", "maxLength": 200 }
+      }
+    },
+    "slider100": {
+      "description": "Unitless slider, 0 = neutral.",
+      "type": "number",
+      "minimum": -100,
+      "maximum": 100,
+      "x-unit": "slider (-100..100)"
+    },
+    "global": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "wb": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "temp_k": {
+              "description": "Correlated colour temperature.",
+              "type": "number",
+              "minimum": 2000,
+              "maximum": 50000,
+              "x-unit": "kelvin"
+            },
+            "tint": {
+              "description": "Green (-) to magenta (+) shift.",
+              "type": "number",
+              "minimum": -150,
+              "maximum": 150,
+              "x-unit": "slider (-150..150)"
+            }
+          }
+        },
+        "tone": { "$ref": "#/$defs/tone" },
+        "curve": { "$ref": "#/$defs/curves" }
+      }
+    },
+    "tone": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exposure_ev": {
+          "type": "number",
+          "minimum": -10,
+          "maximum": 10,
+          "x-unit": "EV (stops)"
+        },
+        "contrast": { "$ref": "#/$defs/slider100" },
+        "highlights": { "$ref": "#/$defs/slider100" },
+        "shadows": { "$ref": "#/$defs/slider100" },
+        "whites": { "$ref": "#/$defs/slider100" },
+        "blacks": { "$ref": "#/$defs/slider100" }
+      }
+    },
+    "curve": {
+      "description": "Control points [x, y] with x strictly increasing; both normalised 0..1 in the working space encoding.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 32,
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          { "type": "number", "minimum": 0, "maximum": 1, "x-unit": "normalised input" },
+          { "type": "number", "minimum": 0, "maximum": 1, "x-unit": "normalised output" }
+        ],
+        "items": false,
+        "minItems": 2
+      }
+    },
+    "curves": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "luma": { "$ref": "#/$defs/curve" },
+        "red": { "$ref": "#/$defs/curve" },
+        "green": { "$ref": "#/$defs/curve" },
+        "blue": { "$ref": "#/$defs/curve" }
+      }
+    },
+    "layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+        "type": { "enum": ["adjust", "pixel", "lut"] },
+        "name": { "type": "string", "maxLength": 200 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1, "x-unit": "fraction" },
+        "blend": {
+          "enum": ["normal", "multiply", "screen", "overlay", "soft_light", "color", "luminosity"]
+        },
+        "visible": { "type": "boolean" },
+        "mask": { "$ref": "#/$defs/mask" },
+        "adjust": { "$ref": "#/$defs/layer_adjust" },
+        "pixels": {
+          "description": "Folder of lossless WebP tiles inside the package (RET-02).",
+          "type": "string",
+          "pattern": "^pixels/[A-Za-z0-9_./-]+$"
+        },
+        "lut": {
+          "description": ".cube file inside the package (ADJ-10).",
+          "type": "string",
+          "pattern": "^luts/[A-Za-z0-9_.-]+\\.cube$"
+        }
+      }
+    },
+    "mask": {
+      "description": "Ordered mask recipe. AI ops store the recipe so any engine can regenerate them; 'cache' points to a 16-bit PNG raster in masks/.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ops"],
+      "properties": {
+        "ops": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "kind"],
+            "properties": {
+              "op": { "enum": ["add", "subtract", "intersect", "invert"] },
+              "kind": {
+                "enum": [
+                  "ai_subject", "ai_sky", "ai_background", "ai_people", "ai_person_part", "ai_object",
+                  "brush", "linear", "radial", "luminance_range", "color_range", "depth_range", "all"
+                ]
+              },
+              "strokes": { "type": "string", "pattern": "^masks/[A-Za-z0-9_./-]+$" },
+              "cache": { "type": "string", "pattern": "^masks/[A-Za-z0-9_./-]+\\.png$" },
+              "params": {
+                "description": "Kind-specific parameters (e.g. gradient endpoints, range limits, person part name).",
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "layer_adjust": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exposure_ev": { "type": "number", "minimum": -10, "maximum": 10, "x-unit": "EV (stops)" },
+        "contrast": { "$ref": "#/$defs/slider100" },
+        "highlights": { "$ref": "#/$defs/slider100" },
+        "shadows": { "$ref": "#/$defs/slider100" },
+        "whites": { "$ref": "#/$defs/slider100" },
+        "blacks": { "$ref": "#/$defs/slider100" },
+        "texture": { "$ref": "#/$defs/slider100" },
+        "clarity": { "$ref": "#/$defs/slider100" },
+        "dehaze": { "$ref": "#/$defs/slider100" },
+        "saturation": { "$ref": "#/$defs/slider100" },
+        "temp_shift": { "$ref": "#/$defs/slider100" },
+        "tint_shift": { "$ref": "#/$defs/slider100" }
+      }
+    },
+    "crop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rect"],
+      "properties": {
+        "angle": {
+          "description": "Straighten angle, positive = counter-clockwise.",
+          "type": "number",
+          "minimum": -45,
+          "maximum": 45,
+          "x-unit": "degrees"
+        },
+        "rect": {
+          "description": "[left, top, right, bottom] in normalised image coordinates after rotation.",
+          "type": "array",
+          "prefixItems": [
+            { "type": "number", "minimum": 0, "maximum": 1, "x-unit": "normalised" },
+            { "type": "number", "minimum": 0, "maximum": 1, "x-unit": "normalised" },
+            { "type": "number", "minimum": 0, "maximum": 1, "x-unit": "normalised" },
+            { "type": "number", "minimum": 0, "maximum": 1, "x-unit": "normalised" }
+          ],
+          "items": false,
+          "minItems": 4
+        },
+        "aspect": { "type": "string", "pattern": "^(free|original|[0-9]+:[0-9]+)$" }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rating": { "type": "integer", "minimum": 0, "maximum": 5, "x-unit": "stars" },
+        "flag": { "enum": ["none", "pick", "reject"] },
+        "color_label": { "enum": ["none", "red", "orange", "yellow", "green", "blue", "purple"] },
+        "keywords": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "iptc": {
+          "description": "IPTC Core and Extension fields keyed by their IPTC property id (e.g. headline, creator).",
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$" },
+          "additionalProperties": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "array", "items": { "type": "string" } }
+            ]
+          }
+        }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "created", "global"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "created": { "type": "string", "format": "date-time" },
+        "global": { "$ref": "#/$defs/global" },
+        "layers": { "type": "array", "items": { "$ref": "#/$defs/layer" } },
+        "crop": { "$ref": "#/$defs/crop" }
+      }
+    },
+    "history_entry": {
+      "title": "history.jsonl line",
+      "description": "One edit step. history.jsonl is append-only, one JSON object per line (LIB-04).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "time", "op", "path"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 1, "x-unit": "count" },
+        "time": { "type": "string", "format": "date-time" },
+        "op": { "enum": ["set", "remove", "add_layer", "remove_layer", "snapshot", "reset", "paste", "ai"] },
+        "path": {
+          "description": "JSON Pointer (RFC 6901) into edit.json that this step changed.",
+          "type": "string",
+          "pattern": "^(/.*)?$"
+        },
+        "value": { "description": "New value (omitted for remove)." },
+        "prev": { "description": "Previous value (omitted when the field did not exist)." },
+        "label": { "type": "string", "maxLength": 200 },
+        "ai": {
+          "description": "True when the step was AI-assisted; carried into C2PA (AUT-02).",
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$ref": "#/$defs/edit"
+}
