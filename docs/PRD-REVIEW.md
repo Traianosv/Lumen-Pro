@@ -59,4 +59,4 @@ Reviewed 2026-11-05 against the doc revision of 2026-11-04. Scope: internal cons
 
 See `docs/PROGRESS.md` for status. Step 0 (0.2–0.5), most of 1.1 and 1.2, and all of 1.5 are in the repo; `make test` runs 9 C++ + 21 Rust + 5 Swift tests, all passing on macOS.
 
-Not verified yet: the iPadOS app build, simulator and device launch, and ASan/TSan. All run in CI (ADR-006), which needs the GitHub repo first. The shared UI is checked locally with `make mac-snapshot`. Spikes S1–S6 need an iPad and hardware.
+Verified in CI (ADR-006, run #2): the iPadOS app builds with Xcode 16.4 and its unit and UI tests pass on an iPad Pro simulator; ASan and TSan are clean. Not verified yet: launch on a real iPad (needs TestFlight). The shared UI is checked locally with `make mac-snapshot`. Spikes S1–S6 need an iPad and hardware.
