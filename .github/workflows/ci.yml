@@ -17,7 +17,7 @@ jobs:
     name: Engine (C++, Rust, Swift bridge)
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Tools
         run: brew install clang-format
       - name: Rust toolchain
@@ -34,7 +34,7 @@ jobs:
         run: make swift-test
       - name: Launch screen snapshot
         run: make mac-snapshot
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: snapshots
           path: build/snapshots/
@@ -44,7 +44,7 @@ jobs:
     runs-on: macos-15
     needs: engine
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Tools
         run: brew install xcodegen
       - name: Xcode version
@@ -55,6 +55,6 @@ jobs:
           name=$(xcrun simctl list devices available -j \
             | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; ipads=[x["name"] for r,v in d.items() if "iOS" in r for x in v if x["name"].startswith("iPad Pro")]; print(sorted(ipads)[-1])')
           echo "Using simulator: $name"
-          echo "dest=platform=iOS Simulator,name=$name" >> "$GITHUB_OUTPUT"
+          echo "dest=platform=iOS Simulator,arch=arm64,name=$name" >> "$GITHUB_OUTPUT"
       - name: Build and test (unit + UI tests)
         run: make ios-test IOS_DEST="${{ steps.sim.outputs.dest }}"

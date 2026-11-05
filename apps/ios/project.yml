@@ -46,12 +46,18 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources: [LumenTests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: Lumen
   LumenUITests:
     type: bundle.ui-testing
     platform: iOS
     sources: [LumenUITests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: Lumen
 schemes:
