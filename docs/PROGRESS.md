@@ -280,13 +280,13 @@ Duplicates found: none. Unclear priority: CLR-07, EXP-07, RAW-08, RET-08 (see do
 
 | Step | Status | Evidence / blocker |
 | --- | --- | --- |
-| 0.1 Manual setup | Blocked | Full Xcode not installed (only Command Line Tools); no GitHub repo yet; no sample RAWs in tests/golden/raw. CMake 4.4.5, Rust 1.99.1, clang-format installed via Homebrew on 2026-11-05. |
+| 0.1 Manual setup | Blocked | Xcode replaced by CI builds (ADR-006); still needs a GitHub repo (gh not logged in) and an Apple Developer account for TestFlight; no sample RAWs in tests/golden/raw. CMake 4.4.5, Rust 1.99.1, clang-format installed via Homebrew on 2026-11-05. |
 | 0.2 CLAUDE.md | Done | CLAUDE.md (verbatim from playbook 0.2) |
 | 0.3 PROGRESS, DECISIONS, SPIKES | Done | 161 IDs, each once |
 | 0.4 Hooks and permissions | Done | .claude/settings.json; guard hook blocked a real command in this session; PostToolUse quick-check ran on every edit |
 | 0.5 Subagents | Done | .claude/agents/{reviewer,test-writer,doc-checker}.md |
-| 1.1 Monorepo scaffold | In progress | Layout, Makefile, CMake, Cargo workspace (oef, c2pa_bridge, net, crypto, ffi), XcodeGen project.yml, CI workflow written. Not verified: Xcode build, simulator launch, CI run, on-device launch. |
-| 1.2 C ABI and Swift bridge | In progress | 9 C++ ABI tests + 5 Swift bridge tests pass (8-thread / 8-task concurrency). ASan/TSan Blocked: Command Line Tools sanitizer runtimes hang (ASan) or segfault (TSan) on an empty program on this macOS; re-run with full Xcode or in CI. |
+| 1.1 Monorepo scaffold | In progress | Layout, Makefile, CMake, Cargo workspace (oef, c2pa_bridge, net, crypto, ffi), XcodeGen project.yml, CI workflow written. Mac dev harness renders the launch screen (make mac-snapshot). Not verified: iPadOS build, simulator UI test, CI run, on-device launch — all need the GitHub repo. |
+| 1.2 C ABI and Swift bridge | In progress | 9 C++ ABI tests + 5 Swift bridge tests pass (8-thread / 8-task concurrency). ASan/TSan Blocked: Command Line Tools sanitizer runtimes hang (ASan) or segfault (TSan) on an empty program on this macOS; run in CI (ADR-006). |
 | 1.3 Golden and perf harness | Not started | Needs sample RAWs and reference TIFFs |
 | 1.4 Spikes S1–S6 | Not started | Need iPad, Xcode, camera, colorimeter |
 | 1.5 OEF v1 | Done | 21 Rust tests; README documents every field |

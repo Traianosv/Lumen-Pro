@@ -53,10 +53,10 @@ Reviewed 2026-11-05 against the doc revision of 2026-11-04. Scope: internal cons
 - Phase 1 says "five riskiest assumptions"; there are six spikes.
 - NFR-P4, NFR-P7 and NFR-R3 are never named in a step (only implied by "every NFR" in 6.1). Name them in 3.4, 5.1 and 3.2.
 - CUL-02 has 6 colour labels; playbook shortcuts 6–9 cover 4.
-- Step 0.1 requires full Xcode. This Mac has only the Command Line Tools, so the iOS app target cannot be built here yet (see below).
+- Step 0.1 requires full Xcode. The owner chose not to install it; ADR-006 replaces it with a macOS dev harness plus iPadOS builds in CI. Playbook "On device" checks then go through TestFlight.
 
 ## 6. What was built in this session
 
 See `docs/PROGRESS.md` for status. Step 0 (0.2–0.5), most of 1.1 and 1.2, and all of 1.5 are in the repo; `make test` runs 9 C++ + 21 Rust + 5 Swift tests, all passing on macOS.
 
-Not verified, because this Mac has only the Command Line Tools (no full Xcode, no iOS SDK): the iOS app build, simulator and device launch, the CI workflow, and the ASan/TSan runs (the sanitizer runtimes are broken on an empty program here). Spikes S1–S6 need an iPad and hardware.
+Not verified yet: the iPadOS app build, simulator and device launch, and ASan/TSan. All run in CI (ADR-006), which needs the GitHub repo first. The shared UI is checked locally with `make mac-snapshot`. Spikes S1–S6 need an iPad and hardware.

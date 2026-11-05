@@ -39,3 +39,14 @@ Template:
 - Decision: apps/ios/LumenCore/Sources/CLumen symlinks to core/include and core/src, so SwiftPM compiles the engine directly. The app consumes it as a local package (apps/ios/project.yml, XcodeGen).
 - Options considered: prebuilt XCFramework from CMake; SwiftPM symlinks.
 - Reason: one source tree, no separate build step, and `swift test` works with only the Command Line Tools. Revisit when the core gains Metal shaders and LibRaw, which may need an XCFramework built by CMake.
+
+## ADR-006 — No local Xcode: Mac dev harness + cloud builds for iPadOS
+- Date: 2026-11-06
+- Decision: The developer Mac has only the Command Line Tools (no Xcode, no iOS SDK), by the owner's choice. So:
+  1. All screens live in the `LumenUI` SwiftUI target, which compiles for both iPadOS and macOS.
+  2. `LumenDevMac` (SwiftPM executable) runs those screens with the real engine on the Mac: `make mac-run` opens a window, `make mac-snapshot` renders the screen to `build/snapshots/launch.png` at iPad Pro 13" size.
+  3. The iPadOS app is built and tested only in CI on GitHub's macOS runners, which have Xcode and simulators (`.github/workflows/ci.yml`). ASan/TSan also run there.
+  4. On-device checks use TestFlight builds produced by CI (a signing + upload job is added when the Apple Developer account and App Store Connect API key exist).
+- Options considered: install Xcode (declined); rent a cloud Mac (MacStadium, AWS EC2 Mac) and work over remote desktop; switch to Android first (needs Android Studio/NDK locally, and the PRD makes iPad primary); cross-platform UI such as Flutter or React Native (still needs Xcode to build for iOS).
+- Reason: keeps the PRD's iPad-first, SwiftUI architecture and the playbook unchanged, while every local loop (engine, OEF, UI logic, screen rendering) runs without Xcode.
+- Limits: UIKit-only APIs (Apple Pencil, PencilKit, UIDocumentPicker, ImageCaptureCore on iPadOS) must sit behind `#if os(iOS)` and are only compiled and tested in CI. Every iOS-only change needs a CI run before it counts as verified. macOS CI minutes cost more than Linux ones on private repos; check GitHub's current pricing and budget for it.

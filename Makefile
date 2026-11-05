@@ -4,8 +4,10 @@
 BUILD      := build
 SWIFT_PKG  := apps/ios/LumenCore
 JOBS       ?= $(shell sysctl -n hw.ncpu 2>/dev/null || echo 4)
+# Simulator for ios-test; CI overrides it with whatever iPad the runner has.
+IOS_DEST   ?= platform=iOS Simulator,name=iPad Pro 13-inch (M4)
 
-.PHONY: all core core-test core-asan core-tsan rs rs-test swift-test ios ios-test \
+.PHONY: all core core-test core-asan core-tsan rs rs-test swift-test mac-run mac-snapshot ios ios-test \
         test golden golden-update perf lint clean
 
 all: core rs
@@ -48,7 +50,15 @@ endif
 swift-test:
 	cd $(SWIFT_PKG) && swift test $(SWIFT_TEST_FLAGS)
 
-# --- iOS app (needs full Xcode, not just the Command Line Tools) -------------
+# --- macOS dev harness (no Xcode needed, ADR-006) ----------------------------
+mac-run:
+	cd $(SWIFT_PKG) && swift run LumenDevMac
+
+mac-snapshot:
+	mkdir -p $(BUILD)/snapshots
+	cd $(SWIFT_PKG) && swift run LumenDevMac --snapshot "$(CURDIR)/$(BUILD)/snapshots/launch.png"
+
+# --- iOS app: needs full Xcode, so it runs in CI (ADR-006), not on this Mac --
 ios:
 	@command -v xcodegen >/dev/null || { echo "xcodegen missing: brew install xcodegen"; exit 1; }
 	cd apps/ios && xcodegen generate
@@ -59,7 +69,7 @@ ios-test:
 	@command -v xcodegen >/dev/null || { echo "xcodegen missing: brew install xcodegen"; exit 1; }
 	cd apps/ios && xcodegen generate
 	xcodebuild -project apps/ios/Lumen.xcodeproj -scheme Lumen \
-	  -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M4)' test
+	  -destination '$(IOS_DEST)' test
 
 # --- Aggregate ---------------------------------------------------------------
 test: core-test rs-test swift-test

@@ -24,7 +24,8 @@
 - Tests first. Every requirement ID gets at least one test that names it.
 - Golden render tests in tests/golden must stay within Delta E 2000 < 1.0.
 - Performance tests for NFR-P targets; a regression over 10% fails the build.
-- Commands: make test (core), cargo test (core-rs), make ios-test (Xcode tests).
+- Commands: make test (core + core-rs + Swift bridge), make mac-snapshot (render screens to PNG), make ios-test (Xcode tests).
+- This Mac has no Xcode (ADR-006): iOS-only code is verified only by CI. Never claim an iOS build or UI test passed without a CI run link.
 
 ## Dependencies
 - Pin exact versions. Record each dependency, version, licence and URL in THIRD_PARTY_LICENSES.md.

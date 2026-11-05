@@ -24,6 +24,9 @@ targets:
     sources: [Lumen]
     dependencies:
       - package: LumenCore
+        product: LumenCore
+      - package: LumenCore
+        product: LumenUI
     info:
       path: Lumen/Info.plist
       properties:
