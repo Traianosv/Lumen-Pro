@@ -583,3 +583,20 @@ fn lib_04_history_rejects_bad_timestamp() {
     bad.time = "yesterday".into();
     assert!(matches!(pkg.append_history(&bad), Err(Error::Schema(_))));
 }
+
+#[test]
+fn aut_03_golden_settings_files_are_valid_oef() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/golden/settings");
+    let mut checked = 0;
+    for entry in fs::read_dir(&dir).expect("tests/golden/settings exists") {
+        let path = entry.expect("entry").path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let value: Value =
+            serde_json::from_str(&fs::read_to_string(&path).expect("read")).expect("valid JSON");
+        validate_edit(&value).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        checked += 1;
+    }
+    assert!(checked >= 1, "no settings files found in {}", dir.display());
+}

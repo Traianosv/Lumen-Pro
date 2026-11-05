@@ -8,7 +8,7 @@ JOBS       ?= $(shell sysctl -n hw.ncpu 2>/dev/null || echo 4)
 IOS_DEST   ?= platform=iOS Simulator,name=iPad Pro 13-inch (M4)
 
 .PHONY: all core core-test core-asan core-tsan rs rs-test swift-test mac-run mac-snapshot ios ios-test \
-        test golden golden-update perf lint clean
+        test golden golden-update perf perf-update lint clean
 
 all: core rs
 
@@ -74,15 +74,26 @@ ios-test:
 # --- Aggregate ---------------------------------------------------------------
 test: core-test rs-test swift-test
 
-golden:
-	@echo "Golden harness lands in playbook step 1.3 (needs sample RAWs in tests/golden/raw)."; exit 1
+# --- Golden-image and performance harness (playbook 1.3) ---------------------
+GOLDEN_DIR := tests/golden
+PERF_BASELINES := tests/perf/baselines.json
+MACHINE := $(shell echo "$$(sysctl -n hw.model 2>/dev/null || uname -n)-$$(uname -m)")
 
-golden-update:
-	@test "$(CONFIRM)" = "1" || { echo "Refusing: pass CONFIRM=1"; exit 1; }
-	@echo "Golden harness lands in playbook step 1.3."; exit 1
+golden: core
+	$(BUILD)/core/lumen_golden run $(GOLDEN_DIR)
 
-perf:
-	@echo "Perf harness lands in playbook step 1.3."; exit 1
+golden-update: core
+	@test "$(CONFIRM)" = "1" || { echo "Refusing: this overwrites reference images. Check the renders, then pass CONFIRM=1"; exit 1; }
+	$(BUILD)/core/lumen_golden update $(GOLDEN_DIR) --confirm
+
+perf: core
+	$(BUILD)/core/lumen_perf "$(MACHINE)" > $(BUILD)/perf.json
+	python3 scripts/perf_compare.py $(BUILD)/perf.json $(PERF_BASELINES)
+
+perf-update: core
+	@test "$(CONFIRM)" = "1" || { echo "Refusing: this replaces this machine's baseline. Pass CONFIRM=1"; exit 1; }
+	$(BUILD)/core/lumen_perf "$(MACHINE)" > $(BUILD)/perf.json
+	python3 scripts/perf_compare.py $(BUILD)/perf.json $(PERF_BASELINES) --update
 
 lint:
 	find core -name '*.cpp' -o -name '*.h' | xargs clang-format --dry-run --Werror

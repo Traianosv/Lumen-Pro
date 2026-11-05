@@ -287,7 +287,7 @@ Duplicates found: none. Unclear priority: CLR-07, EXP-07, RAW-08, RET-08 (see do
 | 0.5 Subagents | Done | .claude/agents/{reviewer,test-writer,doc-checker}.md |
 | 1.1 Monorepo scaffold | In progress | CI green: run #2 (https://github.com/Traianosv/Lumen-Pro/actions/runs/42125177816) built the iPadOS app with Xcode 16.4 and passed on an iPad Pro 13-inch (M5) simulator: unit test appLinksTheCoreEngine + UI test testLaunchShowsEngineVersion (app launched, "Engine 0.1.0" label found). Remaining: on-device launch (needs TestFlight). |
 | 1.2 C ABI and Swift bridge | Done | 9 C++ ABI tests + 5 Swift bridge tests (8-thread / 8-task concurrency). ASan and TSan clean in CI run #1 and #2 (they cannot run on the local Command Line Tools). |
-| 1.3 Golden and perf harness | Not started | Needs sample RAWs and reference TIFFs |
+| 1.3 Golden and perf harness | Done (harness) | `make golden`: CIEDE2000 gate (mean < 1.0, p99/max reported), heat map + actual TIFF on failure, `golden-update` needs CONFIRM=1. 5 colour tests (all 34 Sharma 2005 pairs) + 8 harness tests. Placeholder case synthetic/chart passes at dE 0. `make perf`: best-of-30 timings vs tests/perf/baselines.json, fails > 10%; baseline recorded for Mac16,12-arm64. Waiting on you: RAWs + uncompressed 16-bit sRGB TIFF references (tests/golden/README.md). Device timings need XCTest on a real iPad. |
 | 1.4 Spikes S1–S6 | Not started | Need iPad, Xcode, camera, colorimeter |
 | 1.5 OEF v1 | Done | 21 Rust tests; README documents every field |
 

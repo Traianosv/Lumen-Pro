@@ -28,6 +28,15 @@ jobs:
         run: make core-test
       - name: C++ core under ASan and TSan
         run: make core-asan core-tsan
+      - name: Golden images (mean dE2000 < 1.0)
+        run: make golden
+      - name: Engine performance (report only; no baseline is kept for shared runners)
+        run: make perf
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: golden-diffs
+          path: tests/golden/out/
       - name: Rust core
         run: make rs-test
       - name: Swift bridge and shared UI

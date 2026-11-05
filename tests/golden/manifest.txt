@@ -1,0 +1,18 @@
+# Golden-image cases (playbook 1.3). One case per line:
+#   <input> <settings> <encoding: srgb | linear-srgb | linear-rec2020>
+# Paths are relative to tests/golden. The reference for a case is
+#   expected/<input stem>__<settings stem>.tiff
+# Run: make golden. Regenerate references: make golden-update CONFIRM=1
+# (only after you have checked the new renders yourself).
+
+# Placeholder until real RAWs and reference exports exist: synthetic chart,
+# neutral settings. Proves the harness end to end through the C ABI.
+synthetic/chart.tiff settings/neutral.json srgb
+
+# Real cases (playbook 0.1: 20 RAWs you own in raw/, references exported as
+# uncompressed 16-bit TIFF into expected/). Uncomment as they arrive:
+# raw/canon_r5_portrait.CR3 settings/neutral.json srgb
+# raw/nikon_z8_landscape.NEF settings/neutral.json srgb
+# raw/sony_a7r5_wedding.ARW settings/neutral.json srgb
+# raw/fuji_xt5_xtrans.RAF settings/neutral.json srgb
+# raw/leica_q3.DNG settings/neutral.json srgb

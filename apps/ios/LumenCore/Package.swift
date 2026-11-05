@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 // LumenCore: Swift wrapper over the C ABI in core/include/lumen.h (PRD 6.1, ADR-001),
 // plus the shared SwiftUI screens (LumenUI) and a macOS dev harness (ADR-006).
-// Sources/CLumen symlinks to core/ so the engine is built from one source tree.
+// Sources/CLumen/{include,src} symlink to core/ so the engine is built from one source tree.
 import PackageDescription
 
 let swift6: [SwiftSetting] = [.swiftLanguageMode(.v6)]
@@ -18,7 +18,8 @@ let package = Package(
         .target(
             name: "CLumen",
             path: "Sources/CLumen",
-            publicHeadersPath: "include"
+            publicHeadersPath: "include",
+            cxxSettings: [.headerSearchPath("src")]
         ),
         .target(name: "LumenCore", dependencies: ["CLumen"], swiftSettings: swift6),
         .target(name: "LumenUI", dependencies: ["LumenCore"], swiftSettings: swift6),

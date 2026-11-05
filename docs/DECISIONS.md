@@ -36,7 +36,7 @@ Template:
 
 ## ADR-005 — Swift package builds the C++ core from the same sources
 - Date: 2026-11-05
-- Decision: apps/ios/LumenCore/Sources/CLumen symlinks to core/include and core/src, so SwiftPM compiles the engine directly. The app consumes it as a local package (apps/ios/project.yml, XcodeGen).
+- Decision: apps/ios/LumenCore/Sources/CLumen symlinks to the core/include and core/src folders (whole folders, so new engine files are picked up), so SwiftPM compiles the engine directly. The app consumes it as a local package (apps/ios/project.yml, XcodeGen).
 - Options considered: prebuilt XCFramework from CMake; SwiftPM symlinks.
 - Reason: one source tree, no separate build step, and `swift test` works with only the Command Line Tools. Revisit when the core gains Metal shaders and LibRaw, which may need an XCFramework built by CMake.
 
@@ -50,3 +50,14 @@ Template:
 - Options considered: install Xcode (declined); rent a cloud Mac (MacStadium, AWS EC2 Mac) and work over remote desktop; switch to Android first (needs Android Studio/NDK locally, and the PRD makes iPad primary); cross-platform UI such as Flutter or React Native (still needs Xcode to build for iOS).
 - Reason: keeps the PRD's iPad-first, SwiftUI architecture and the playbook unchanged, while every local loop (engine, OEF, UI logic, screen rendering) runs without Xcode.
 - Limits: UIKit-only APIs (Apple Pencil, PencilKit, UIDocumentPicker, ImageCaptureCore on iPadOS) must sit behind `#if os(iOS)` and are only compiled and tested in CI. Every iOS-only change needs a CI run before it counts as verified. macOS CI minutes cost more than Linux ones on private repos; check GitHub's current pricing and budget for it.
+
+## ADR-007 — Golden and performance harness design
+- Date: 2026-11-06
+- Decision:
+  1. Golden tests run on the host (Mac and CI) through the public C ABI, comparing renders with references by CIEDE2000 in CIELAB (D65). Gate: mean ΔE < 1.0; p99 and max are reported. `make golden-update` and the runner both require explicit confirmation.
+  2. Image IO is in-house and dependency-free: uncompressed baseline TIFF (8/16-bit RGB) read/write and stored-deflate PNG for heat maps. References must be exported uncompressed in sRGB.
+  3. CIEDE2000 lives in the engine (`core/src/color`) because CLR-03 needs it; it is verified against all 34 pairs of Sharma et al. (2005).
+  4. Perf: `lumen_perf` times named engine operations as best-of-30 (median-of-15 varied ±37% on 1 ms operations), and `scripts/perf_compare.py` fails on > 10% regression against `tests/perf/baselines.json`, keyed per machine. CI runs it report-only: shared runners vary too much to keep a baseline.
+- Options considered: LibTIFF and libpng (new dependencies needing approval, and only a narrow format subset is needed); comparing in RGB (not perceptual; the gate is defined in ΔE2000); medians for timing (too noisy at this scale).
+- Reason: no new dependencies, fast, and the same comparison code serves the colour-validation feature later.
+- Limits: ProPhoto/Adobe RGB references and compressed TIFFs are not supported yet; add them when a real reference needs it. On-device NFR-P numbers need XCTest metrics on a real iPad (TestFlight), not host timings.

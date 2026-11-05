@@ -12,11 +12,39 @@ if(LUMEN_SANITIZER)
   add_link_options(-fsanitize=${LUMEN_SANITIZER})
 endif()
 
-add_library(lumen_core STATIC src/lumen.cpp)
-target_include_directories(lumen_core PUBLIC include PRIVATE src)
-target_compile_options(lumen_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
+set(LUMEN_WARNINGS -Wall -Wextra -Wpedantic -Werror)
 
+# --- Engine -------------------------------------------------------------------
+add_library(lumen_core STATIC
+  src/lumen.cpp
+  src/color/color.cpp
+)
+target_include_directories(lumen_core PUBLIC include src)
+target_compile_options(lumen_core PRIVATE ${LUMEN_WARNINGS})
+
+# --- Test tooling: golden-image and performance harness (playbook 1.3) --------
+add_library(lumen_golden_lib STATIC
+  tools/golden/image_io.cpp
+  tools/golden/compare.cpp
+  tools/golden/render.cpp
+)
+target_include_directories(lumen_golden_lib PUBLIC tools)
+target_link_libraries(lumen_golden_lib PUBLIC lumen_core)
+target_compile_options(lumen_golden_lib PRIVATE ${LUMEN_WARNINGS})
+
+add_executable(lumen_golden tools/lumen_golden.cpp)
+target_link_libraries(lumen_golden PRIVATE lumen_golden_lib)
+target_compile_options(lumen_golden PRIVATE ${LUMEN_WARNINGS})
+
+add_executable(lumen_perf tools/lumen_perf.cpp)
+target_link_libraries(lumen_perf PRIVATE lumen_core)
+target_compile_options(lumen_perf PRIVATE ${LUMEN_WARNINGS})
+
+# --- Tests ----------------------------------------------------------------------
 enable_testing()
-add_executable(lumen_abi_test tests/abi_test.cpp)
-target_link_libraries(lumen_abi_test PRIVATE lumen_core)
-add_test(NAME lumen_abi_test COMMAND lumen_abi_test)
+foreach(name abi_test color_test golden_test)
+  add_executable(lumen_${name} tests/${name}.cpp)
+  target_link_libraries(lumen_${name} PRIVATE lumen_golden_lib)
+  target_include_directories(lumen_${name} PRIVATE tests)
+  add_test(NAME lumen_${name} COMMAND lumen_${name})
+endforeach()

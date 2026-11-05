@@ -1,0 +1,6 @@
+{
+  "oef_version": "1.0",
+  "asset": {"id": "00000000-0000-4000-8000-000000000000", "source": "GOLDEN", "xxhash64": "0000000000000000"},
+  "engine": {"name": "lumen", "version": "0.1.0", "process": 1},
+  "global": {}
+}
