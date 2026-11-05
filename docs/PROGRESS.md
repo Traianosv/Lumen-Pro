@@ -35,8 +35,8 @@ Updated by Claude at every P-END.
 | --- | --- | --- | --- | --- | --- |
 | LIB-01 | File-based library: originals stay in user-visible folders; database is an index that c... | P0 | Not started | |  |
 | LIB-02 | Jobs (sessions) and collections; smart collections by any metadata or edit field | P0 | Not started | |  |
-| LIB-03 | Virtual copies with independent edits | P0 | Not started | |  |
-| LIB-04 | Full non-destructive edit history per image, stored in the sidecar | P0 | Not started | |  |
+| LIB-03 | Virtual copies with independent edits | P0 | In progress | oef_tests: lib_03_virtual_copy_id_must_match_and_be_safe | Storage format only (ADR-003); library UI in 3.2. |
+| LIB-04 | Full non-destructive edit history per image, stored in the sidecar | P0 | In progress | oef_tests: lib_04_* (4 tests) | History storage done (history.jsonl). UI history scrubber is Phase 4.1. |
 | LIB-05 | Snapshots (named states) | P0 | Not started | |  |
 | LIB-06 | Full-text and faceted search: camera, lens, ISO, date, rating, keyword, face cluster, l... | P0 | Not started | |  |
 | LIB-07 | Smart previews (2560 px lossy DNG) to edit when originals are offline | P0 | Not started | |  |
@@ -181,7 +181,7 @@ Updated by Claude at every P-END.
 | --- | --- | --- | --- | --- | --- |
 | AUT-01 | Read and preserve C2PA manifests from cameras | P0 | Not started | |  |
 | AUT-02 | Append signed C2PA actions for every edit on export; mark any AI-assisted step | P0 | Not started | |  |
-| AUT-03 | Open Edit Format (OEF) sidecar: documented JSON schema with full history (see 6.4) | P0 | Not started | |  |
+| AUT-03 | Open Edit Format (OEF) sidecar: documented JSON schema with full history (see 6.4) | P0 | Done | oef_tests: aut_03_* (6 tests) | Schema spec/oef/schema.json + core-rs/oef + spec/oef/README.md. Validated on macOS only. |
 | AUT-04 | XMP fallback write for basic settings (crop, WB, exposure, ratings, keywords) | P0 | Not started | |  |
 | AUT-05 | Export "edit bundle": originals + sidecars + rendered previews in a folder structure | P0 | Not started | |  |
 
@@ -256,9 +256,9 @@ Updated by Claude at every P-END.
 | NFR-P8 | Batch export, full-res JPEG: at least 60 images per minute | P0 | Not started | | |
 | NFR-P9 | Style model training (500 images): under 5 minutes, on charger | P0 | Not started | | |
 | NFR-P10 | Library with 100,000 assets: search results under 300 ms | P0 | Not started | | |
-| NFR-R1 | No original file is ever modified; all edits live in sidecars. | P0 | Not started | | |
-| NFR-R2 | Sidecar writes are atomic (write to temp, fsync, rename). | P0 | Not started | | |
-| NFR-R3 | Database is a rebuildable cache; "Rebuild from sidecars" restores everything. | P0 | Not started | | |
+| NFR-R1 | No original file is ever modified; all edits live in sidecars. | P0 | In progress | oef_tests: nfr_r1_* (2 tests) | OEF library never writes originals. Must be re-proven for ingest (3.3) and export (2.7). |
+| NFR-R2 | Sidecar writes are atomic (write to temp, fsync, rename). | P0 | Done | oef_tests: nfr_r2_* (2 tests, incl. kill -9 mid-write); mutation-checked | Atomic write: temp, fsync, rename, fsync dir. |
+| NFR-R3 | Database is a rebuildable cache; "Rebuild from sidecars" restores everything. | P0 | In progress | oef_tests: nfr_r3_rebuild_index_entry_from_package_and_copies | Index rows from sidecars done; SQLite rebuild command in 3.2. |
 | NFR-R4 | Crash-free sessions at least 99.8%. | P0 | Not started | | |
 | NFR-R5 | Autosave edit state every 2 s and on backgrounding. | P0 | Not started | | |
 | NFR-R6 | Thermal management: long jobs pause or slow down when the device is thermally critical ... | P0 | Not started | | |
@@ -275,6 +275,21 @@ ING 11, TET 5, LIB 9, CUL 9, RAW 9, ADJ 11, LOC 8, RET 8, GEO 5, BAT 9, META 8, 
 Total: 161 IDs.
 
 Duplicates found: none. Unclear priority: CLR-07, EXP-07, RAW-08, RET-08 (see docs/PRD-REVIEW.md).
+
+## Playbook steps
+
+| Step | Status | Evidence / blocker |
+| --- | --- | --- |
+| 0.1 Manual setup | Blocked | Full Xcode not installed (only Command Line Tools); no GitHub repo yet; no sample RAWs in tests/golden/raw. CMake 4.4.5, Rust 1.99.1, clang-format installed via Homebrew on 2026-11-05. |
+| 0.2 CLAUDE.md | Done | CLAUDE.md (verbatim from playbook 0.2) |
+| 0.3 PROGRESS, DECISIONS, SPIKES | Done | 161 IDs, each once |
+| 0.4 Hooks and permissions | Done | .claude/settings.json; guard hook blocked a real command in this session; PostToolUse quick-check ran on every edit |
+| 0.5 Subagents | Done | .claude/agents/{reviewer,test-writer,doc-checker}.md |
+| 1.1 Monorepo scaffold | In progress | Layout, Makefile, CMake, Cargo workspace (oef, c2pa_bridge, net, crypto, ffi), XcodeGen project.yml, CI workflow written. Not verified: Xcode build, simulator launch, CI run, on-device launch. |
+| 1.2 C ABI and Swift bridge | In progress | 9 C++ ABI tests + 5 Swift bridge tests pass (8-thread / 8-task concurrency). ASan/TSan Blocked: Command Line Tools sanitizer runtimes hang (ASan) or segfault (TSan) on an empty program on this macOS; re-run with full Xcode or in CI. |
+| 1.3 Golden and perf harness | Not started | Needs sample RAWs and reference TIFFs |
+| 1.4 Spikes S1–S6 | Not started | Need iPad, Xcode, camera, colorimeter |
+| 1.5 OEF v1 | Done | 21 Rust tests; README documents every field |
 
 ## Sub-steps
 

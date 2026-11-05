@@ -57,4 +57,6 @@ Reviewed 2026-11-05 against the doc revision of 2026-11-04. Scope: internal cons
 
 ## 6. What was built in this session
 
-See `docs/PROGRESS.md` for status. Step 0 files, the monorepo scaffold, the C ABI with a C++ core, the Swift package wrapping it, and OEF v1 (schema + Rust crate) were created. Anything needing full Xcode, a real iPad or sample RAWs is marked Blocked with the reason.
+See `docs/PROGRESS.md` for status. Step 0 (0.2–0.5), most of 1.1 and 1.2, and all of 1.5 are in the repo; `make test` runs 9 C++ + 21 Rust + 5 Swift tests, all passing on macOS.
+
+Not verified, because this Mac has only the Command Line Tools (no full Xcode, no iOS SDK): the iOS app build, simulator and device launch, the CI workflow, and the ASan/TSan runs (the sanitizer runtimes are broken on an empty program here). Spikes S1–S6 need an iPad and hardware.

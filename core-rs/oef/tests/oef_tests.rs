@@ -431,7 +431,11 @@ fn history_entry(seq: u64) -> HistoryEntry {
         value: Some(json!(0.1 * seq as f64)),
         prev: Some(json!(0.0)),
         label: Some("Exposure".into()),
-        ai: if seq.is_multiple_of(2) { Some(false) } else { None },
+        ai: if seq.is_multiple_of(2) {
+            Some(false)
+        } else {
+            None
+        },
     }
 }
 
@@ -568,4 +572,14 @@ fn package_dir_naming() {
 fn xxhash64_hex_known_value() {
     // XXH64("", seed 0) = ef46db3751d8e999 (xxHash reference value).
     assert_eq!(xxhash64_hex(b""), "ef46db3751d8e999");
+}
+
+#[test]
+fn lib_04_history_rejects_bad_timestamp() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let original = original_in(tmp.path(), "IMG_0001.CR3");
+    let pkg = Package::for_original(&original).expect("package");
+    let mut bad = history_entry(1);
+    bad.time = "yesterday".into();
+    assert!(matches!(pkg.append_history(&bad), Err(Error::Schema(_))));
 }

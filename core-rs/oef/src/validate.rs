@@ -26,13 +26,19 @@ fn validators() -> &'static Validators {
     static VALIDATORS: OnceLock<Validators> = OnceLock::new();
     VALIDATORS.get_or_init(|| {
         let root = schema();
-        let edit = jsonschema::draft202012::new(root).expect("OEF schema compiles");
+        // Formats (date-time) are annotations by default in 2020-12; assert them.
+        let edit = jsonschema::draft202012::options()
+            .should_validate_formats(true)
+            .build(root)
+            .expect("OEF schema compiles");
         // The history-line schema is a $def of the same document; wrap it so
         // its internal $refs still resolve against the root.
         let mut history_schema = root.clone();
         history_schema["$ref"] = Value::String("#/$defs/history_entry".to_string());
-        let history =
-            jsonschema::draft202012::new(&history_schema).expect("OEF history schema compiles");
+        let history = jsonschema::draft202012::options()
+            .should_validate_formats(true)
+            .build(&history_schema)
+            .expect("OEF history schema compiles");
         Validators { edit, history }
     })
 }

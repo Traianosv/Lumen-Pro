@@ -4,4 +4,4 @@
 
 #define LUMEN_VERSION_STRING "0.1.0"
 
-#endif // LUMEN_VERSION_H
+#endif  // LUMEN_VERSION_H

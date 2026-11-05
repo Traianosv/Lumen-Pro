@@ -1,0 +1,28 @@
+# CI on every pull request (playbook 1.1): C++ core, Rust core, Swift bridge, iOS app.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: brew install cmake xcodegen
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - name: C++ core
+        run: make core-test
+      - name: C++ core under ASan and TSan
+        run: make core-asan core-tsan
+      - name: Rust core
+        run: make rs-test
+      - name: Lint
+        run: make lint
+      - name: Swift bridge
+        run: make swift-test
+      - name: iOS app build and tests
+        run: make ios-test

@@ -36,8 +36,17 @@ rs-test:
 	cd core-rs && cargo test --workspace
 
 # --- Swift package (C ABI bridge) ----------------------------------------------
+# With only the Command Line Tools installed, Swift Testing lives outside the
+# default search path; add it explicitly. Full Xcode needs no flags.
+CLT_FW := /Library/Developer/CommandLineTools/Library/Developer/Frameworks
+CLT_LIB := /Library/Developer/CommandLineTools/Library/Developer/usr/lib
+ifeq ($(shell xcode-select -p 2>/dev/null),/Library/Developer/CommandLineTools)
+SWIFT_TEST_FLAGS := -Xswiftc -F$(CLT_FW) -Xlinker -F$(CLT_FW) \
+  -Xlinker -rpath -Xlinker $(CLT_FW) -Xlinker -rpath -Xlinker $(CLT_LIB)
+endif
+
 swift-test:
-	cd $(SWIFT_PKG) && swift test
+	cd $(SWIFT_PKG) && swift test $(SWIFT_TEST_FLAGS)
 
 # --- iOS app (needs full Xcode, not just the Command Line Tools) -------------
 ios:

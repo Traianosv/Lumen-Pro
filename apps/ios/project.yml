@@ -1,0 +1,60 @@
+# XcodeGen spec for the Lumen iPad/iPhone app (playbook 1.1).
+# Generate the project with: cd apps/ios && xcodegen generate
+# Docs: https://github.com/yonaskolb/XcodeGen/blob/master/Docs/ProjectSpec.md
+name: Lumen
+options:
+  bundleIdPrefix: pro.lumen
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CLANG_CXX_LANGUAGE_STANDARD: c++20
+    DEVELOPMENT_TEAM: ""
+packages:
+  LumenCore:
+    path: LumenCore
+targets:
+  Lumen:
+    type: application
+    platform: iOS
+    sources: [Lumen]
+    dependencies:
+      - package: LumenCore
+    info:
+      path: Lumen/Info.plist
+      properties:
+        CFBundleDisplayName: Lumen Pro
+        UILaunchScreen: {}
+        UIApplicationSupportsMultipleScenes: true
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~iphone:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+  LumenTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [LumenTests]
+    dependencies:
+      - target: Lumen
+  LumenUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [LumenUITests]
+    dependencies:
+      - target: Lumen
+schemes:
+  Lumen:
+    build:
+      targets:
+        Lumen: all
+    test:
+      targets: [LumenTests, LumenUITests]
