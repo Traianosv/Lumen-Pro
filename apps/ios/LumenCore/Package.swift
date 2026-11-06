@@ -9,6 +9,7 @@ let swift6: [SwiftSetting] = [.swiftLanguageMode(.v6)]
 
 let package = Package(
     name: "LumenCore",
+    defaultLocalization: "en",
     platforms: [.iOS(.v18), .macOS(.v15)],
     products: [
         .library(name: "LumenCore", targets: ["LumenCore"]),
@@ -36,7 +37,9 @@ let package = Package(
             dependencies: ["LumenCore", .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: swift6
         ),
-        .target(name: "LumenUI", dependencies: ["LumenCore"], swiftSettings: swift6),
+        .target(
+            name: "LumenUI", dependencies: ["LumenCore"],
+            resources: [.process("Resources")], swiftSettings: swift6),
         .executableTarget(name: "LumenDevMac", dependencies: ["LumenUI"], swiftSettings: swift6),
         .testTarget(name: "LumenCoreTests", dependencies: ["LumenCore"]),
         .testTarget(name: "LumenLibraryTests", dependencies: ["LumenLibrary"]),
