@@ -92,6 +92,7 @@ public struct ShortcutOverlay: View {
         .background(palette.panelColor, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(palette.separatorColor))
         .padding(24)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shortcuts.overlay")
         .accessibilityAddTraits(.isModal)
     }

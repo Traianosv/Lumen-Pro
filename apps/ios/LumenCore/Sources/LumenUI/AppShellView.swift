@@ -203,6 +203,7 @@ struct ToolPanel: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .background(p.panelColor)
         .overlay(alignment: .leading) { p.separatorColor.frame(width: 1) }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("panel")
     }
 
@@ -217,6 +218,8 @@ struct ToolPanel: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
+                    // A plain container would stamp its identifier onto every child.
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("panel.group.\(group.rawValue)")
                     p.separatorColor.frame(height: 1)
                 }
@@ -287,6 +290,7 @@ struct LeftRail: View {
         .frame(width: 240)
         .background(palette.panelColor)
         .overlay(alignment: .trailing) { palette.separatorColor.frame(width: 1) }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("leftRail")
     }
 }

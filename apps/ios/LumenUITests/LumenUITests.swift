@@ -47,7 +47,7 @@ final class LumenUITests: XCTestCase {
     func testSliderAcceptsTypedValue() {
         let app = launch()
         app.buttons["tab.edit"].tap()
-        let value = app.staticTexts["slider.exposure.value"]
+        let value = app.buttons["slider.exposure.value"]
         XCTAssertTrue(value.waitForExistence(timeout: 5))
         value.tap()
         let field = app.textFields["slider.exposure.field"]
