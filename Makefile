@@ -95,9 +95,11 @@ golden-update: core
 	@test "$(CONFIRM)" = "1" || { echo "Refusing: this overwrites reference images. Check the renders, then pass CONFIRM=1"; exit 1; }
 	$(BUILD)/core/lumen_golden update $(GOLDEN_DIR) --confirm
 
-perf: core
+perf: core rs-xcframework
 	$(BUILD)/core/lumen_perf "$(MACHINE)" > $(BUILD)/perf.json
 	python3 scripts/perf_compare.py $(BUILD)/perf.json $(PERF_BASELINES)
+	# NFR-P10: library search on 100k items, release build, gated outside CI.
+	cd $(SWIFT_PKG) && swift test -c release -Xswiftc -enable-testing --filter nfrP10 $(SWIFT_TEST_FLAGS)
 
 perf-update: core
 	@test "$(CONFIRM)" = "1" || { echo "Refusing: this replaces this machine's baseline. Pass CONFIRM=1"; exit 1; }

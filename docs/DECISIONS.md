@@ -79,5 +79,5 @@ Template:
   - Volumes (folder bookmarks) are the one exception: bookmarks are device-specific, so after deleting the database the user re-adds folders and then rebuilds.
   - Hierarchical keywords link every level ("People|Bride" is also "People"), so parents can be searched and counted.
   - Smart-collection rules accept fixed fields, `keyword`, `iptc:<field>` and `edit:<JSON path>` (validated against a strict pattern; values are always bound parameters).
-  - Search: the text match is a single FTS5 sub-query joined by primary key; facets come from one `GROUP BY` over all facet columns, folded in Swift. Measured on 100k synthetic items, 122–218 ms in a debug build (NFR-P10).
+  - Search: the text match is a single FTS5 sub-query joined by primary key; facets come from one `GROUP BY` over all facet columns, folded in Swift. Measured on 100k synthetic items in a release build on the Mac: 110–255 ms (NFR-P10). The 300 ms gate runs in `make perf` (release); debug test runs and CI only report, because they run 1.5–3× slower and vary between runs.
 - Options considered: jobs and collections only in SQLite (lost on rebuild, against NFR-R3); a facet query per facet (8 table scans, 418–697 ms); a row-by-row Swift scan (368 ms for 100k items).

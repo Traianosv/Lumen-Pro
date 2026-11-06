@@ -311,6 +311,14 @@ struct LibraryTests {
             }
         }
         // Matches i ≡ 40 (mod 120): about 833 of 100,000.
+        // The 300 ms gate applies to optimised builds on real hardware
+        // (`make perf`). Debug builds and shared CI runners only report:
+        // they run 1.5-3x slower and vary run to run (ADR-007, ADR-009).
+        #if DEBUG
+            let gate = false
+        #else
+            let gate = ProcessInfo.processInfo.environment["CI"] == nil
+        #endif
         var q = SearchQuery(text: "bride")
         q.minStars = 3
         q.cameras = ["Canon EOS R5", "Sony A7R V"]
@@ -321,7 +329,7 @@ struct LibraryTests {
         let ms = Double(elapsed.components.attoseconds) / 1e15 + Double(elapsed.components.seconds) * 1000
         print("NFR-P10: 100k assets, \(result?.total ?? 0) matches, results + facets in \(String(format: "%.1f", ms)) ms")
         #expect((result?.total ?? 0) > 0)
-        #expect(ms < 300, "NFR-P10 target is under 300 ms, measured \(ms) ms")
+        if gate { #expect(ms < 300, "NFR-P10 target is under 300 ms, measured \(ms) ms") }
 
         // Broad queries: one word (~23k matches) and the whole library.
         for (label, broad) in [("text 'bride'", SearchQuery(text: "bride")), ("no filter", SearchQuery())] {
@@ -329,7 +337,7 @@ struct LibraryTests {
             let t = try clock.measure { r = try f.library.search(broad) }
             let tms = Double(t.components.attoseconds) / 1e15 + Double(t.components.seconds) * 1000
             print("NFR-P10: \(label): \(r?.total ?? 0) matches in \(String(format: "%.1f", tms)) ms")
-            #expect(tms < 300, "NFR-P10 \(label): measured \(tms) ms")
+            if gate { #expect(tms < 300, "NFR-P10 \(label): measured \(tms) ms") }
         }
     }
 }
