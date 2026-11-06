@@ -5,9 +5,13 @@ import SwiftUI
 
 @main
 struct LumenApp: App {
+    @State private var model = AppModel()
+
     var body: some Scene {
         WindowGroup {
-            EngineVersionView()
+            AppShellView(model: model)
         }
+        // Registered shortcuts appear in iPadOS's ⌘-hold overlay (PRD 5.6).
+        .commands { ShortcutCommands(model: model) }
     }
 }

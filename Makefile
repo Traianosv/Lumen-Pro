@@ -63,7 +63,7 @@ mac-run: rs-xcframework
 
 mac-snapshot: rs-xcframework
 	mkdir -p $(BUILD)/snapshots
-	cd $(SWIFT_PKG) && swift run LumenDevMac --snapshot "$(CURDIR)/$(BUILD)/snapshots/launch.png"
+	cd $(SWIFT_PKG) && swift run LumenDevMac --snapshot "$(CURDIR)/$(BUILD)/snapshots"
 
 # --- iOS app: needs full Xcode, so it runs in CI (ADR-006), not on this Mac --
 ios:

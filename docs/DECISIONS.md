@@ -81,3 +81,14 @@ Template:
   - Smart-collection rules accept fixed fields, `keyword`, `iptc:<field>` and `edit:<JSON path>` (validated against a strict pattern; values are always bound parameters).
   - Search: the text match is a single FTS5 sub-query joined by primary key; facets come from one `GROUP BY` over all facet columns, folded in Swift. Measured on 100k synthetic items in a release build on the Mac: 110–255 ms (NFR-P10). The 300 ms gate runs in `make perf` (release); debug test runs and CI only report, because they run 1.5–3× slower and vary between runs.
 - Options considered: jobs and collections only in SQLite (lost on rebuild, against NFR-R3); a facet query per facet (8 table scans, 418–697 ms); a row-by-row Swift scan (368 ms for 100k items).
+
+## ADR-010 — App shell (playbook 3.1): platform limits and choices
+- Date: 2026-11-06
+- Decision:
+  1. **Strings:** every UI string goes through `L10n.string(key, english)` and lives in `LumenUI/Resources/Localizable.xcstrings`, generated from the code by `scripts/update-string-catalog.py`. SwiftPM compiles String Catalogs only with full Xcode, so builds with the Command Line Tools show the English default instead of the raw key; CI's Xcode build uses the catalog. Translations into the 7 languages are step 5.8.
+  2. **Shortcut overlay:** `onModifierKeysChanged` is macOS-only. On iPadOS, holding ⌘ shows the system shortcut overlay for the commands registered through SwiftUI `.commands` (`ShortcutCommands`). The in-app overlay (⌘/ or the keyboard button) shows the user's remapped map on both platforms; the Mac dev harness also opens it while ⌘ is held.
+  3. **18% grey tone:** the surround around the image is exactly 18% reflectance (sRGB 0.466, L* 50). Panels are slightly lighter (0.53) so black text meets WCAG AA 4.5:1; near-black text on 18% grey only reaches 4.4:1, and 3.7:1 on a darker panel.
+  4. **Precision slider accessibility:** the track is the adjustable VoiceOver element; the value above it is a separate button for typed entry, so VoiceOver users keep typed input.
+  5. **Canvas:** Metal, shader compiled at runtime (works with the Command Line Tools), drawn on demand only. At 100% and above, nearest-neighbour sampling shows true pixels. Pixels pass through unchanged until the colour-managed display transform (CLR-01).
+  6. **Snapshots:** `ImageRenderer` cannot draw MTKView or ScrollView contents, so `make mac-snapshot` sets `canvasSnapshotMode`, which draws the canvas with Core Graphics and lays out scroll content directly. The real app is unaffected.
+- Not verifiable on this Mac (CI or device only): two-finger fine drag (UIKit gesture), the iPhone bottom sheet (max 30% height), the iPadOS ⌘-hold overlay, Apple Pencil input.
