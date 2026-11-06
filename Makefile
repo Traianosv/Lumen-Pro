@@ -7,7 +7,7 @@ JOBS       ?= $(shell sysctl -n hw.ncpu 2>/dev/null || echo 4)
 # Simulator for ios-test; CI overrides it with whatever iPad the runner has.
 IOS_DEST   ?= platform=iOS Simulator,name=iPad Pro 13-inch (M4)
 
-.PHONY: all core core-test core-asan core-tsan rs rs-test swift-test mac-run mac-snapshot ios ios-test \
+.PHONY: all core core-test core-asan core-tsan rs rs-test rs-xcframework swift-test mac-run mac-snapshot ios ios-test \
         test golden golden-update perf perf-update lint clean
 
 all: core rs
@@ -43,29 +43,38 @@ rs-test:
 CLT_FW := /Library/Developer/CommandLineTools/Library/Developer/Frameworks
 CLT_LIB := /Library/Developer/CommandLineTools/Library/Developer/usr/lib
 ifeq ($(shell xcode-select -p 2>/dev/null),/Library/Developer/CommandLineTools)
+# Cross-import overlays (_Testing_Foundation) are not usable from the CLT.
 SWIFT_TEST_FLAGS := -Xswiftc -F$(CLT_FW) -Xlinker -F$(CLT_FW) \
+  -Xswiftc -Xfrontend -Xswiftc -disable-cross-import-overlays \
   -Xlinker -rpath -Xlinker $(CLT_FW) -Xlinker -rpath -Xlinker $(CLT_LIB)
 endif
 
-swift-test:
+# Rust core packaged for SwiftPM (ADR-008). IOS=1 requires the iOS slices.
+XCFRAMEWORK := $(SWIFT_PKG)/Frameworks/LumenRS.xcframework
+rs-xcframework:
+	scripts/build-rust-xcframework.sh $(if $(IOS),--require-ios,)
+
+swift-test: rs-xcframework
 	cd $(SWIFT_PKG) && swift test $(SWIFT_TEST_FLAGS)
 
 # --- macOS dev harness (no Xcode needed, ADR-006) ----------------------------
-mac-run:
+mac-run: rs-xcframework
 	cd $(SWIFT_PKG) && swift run LumenDevMac
 
-mac-snapshot:
+mac-snapshot: rs-xcframework
 	mkdir -p $(BUILD)/snapshots
 	cd $(SWIFT_PKG) && swift run LumenDevMac --snapshot "$(CURDIR)/$(BUILD)/snapshots/launch.png"
 
 # --- iOS app: needs full Xcode, so it runs in CI (ADR-006), not on this Mac --
 ios:
+	$(MAKE) rs-xcframework IOS=1
 	@command -v xcodegen >/dev/null || { echo "xcodegen missing: brew install xcodegen"; exit 1; }
 	cd apps/ios && xcodegen generate
 	xcodebuild -project apps/ios/Lumen.xcodeproj -scheme Lumen \
 	  -destination 'generic/platform=iOS Simulator' build
 
 ios-test:
+	$(MAKE) rs-xcframework IOS=1
 	@command -v xcodegen >/dev/null || { echo "xcodegen missing: brew install xcodegen"; exit 1; }
 	cd apps/ios && xcodegen generate
 	xcodebuild -project apps/ios/Lumen.xcodeproj -scheme Lumen \

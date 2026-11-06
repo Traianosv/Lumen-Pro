@@ -11,3 +11,7 @@ crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 oef = { path = "../oef" }
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

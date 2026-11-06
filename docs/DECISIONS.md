@@ -61,3 +61,23 @@ Template:
 - Options considered: LibTIFF and libpng (new dependencies needing approval, and only a narrow format subset is needed); comparing in RGB (not perceptual; the gate is defined in ΔE2000); medians for timing (too noisy at this scale).
 - Reason: no new dependencies, fast, and the same comparison code serves the colour-validation feature later.
 - Limits: ProPhoto/Adobe RGB references and compressed TIFFs are not supported yet; add them when a real reference needs it. On-device NFR-P numbers need XCTest metrics on a real iPad (TestFlight), not host timings.
+
+## ADR-008 — Rust core reaches Swift as an XCFramework; library built before Phases 1–2 finish
+- Date: 2026-11-06
+- Decision:
+  1. `core-rs/ffi` exposes OEF through a C API (`core-rs/ffi/include/lumen_rs.h`, same conventions as ADR-001). `scripts/build-rust-xcframework.sh` builds the static library per target and assembles `LumenRS.xcframework` by hand (no xcodebuild needed), used by SwiftPM as a binary target. Locally only the macOS slice builds (Homebrew Rust has no iOS standard library); CI adds the iOS device and simulator slices with rustup.
+  2. Step 3.2 (library) runs before the Phase 1 and 2 gates pass. The owner asked to keep building to the PRD; the gates are blocked on hardware (spikes S1–S6) and sample RAWs, and the library does not depend on RAW decoding. Capture fields (camera, lens, ISO, dates) stay empty until RAW-01/META-01.
+- Options considered: a Swift copy of the OEF model (two validators that can drift); cbindgen for the header (new dependency); waiting for the gates (no progress possible without hardware).
+- Reason: one OEF implementation, as PRD 6.2 assigns OEF to Rust.
+
+## ADR-009 — What the library database holds, and how rebuild restores everything
+- Date: 2026-11-06
+- Decision: NFR-R3 requires "Rebuild from sidecars restores everything", so nothing user-visible may exist only in SQLite:
+  - Items, ratings, keywords, IPTC, virtual copies, snapshots: from OEF sidecars.
+  - Job (session) membership: written to each sidecar under `extensions["pro.lumen"].job`, so it also travels with the files.
+  - Collections (manual and smart, with rules and order): mirrored to `collections.json` next to the database after every change, re-imported by rebuild.
+  - Volumes (folder bookmarks) are the one exception: bookmarks are device-specific, so after deleting the database the user re-adds folders and then rebuilds.
+  - Hierarchical keywords link every level ("People|Bride" is also "People"), so parents can be searched and counted.
+  - Smart-collection rules accept fixed fields, `keyword`, `iptc:<field>` and `edit:<JSON path>` (validated against a strict pattern; values are always bound parameters).
+  - Search: the text match is a single FTS5 sub-query joined by primary key; facets come from one `GROUP BY` over all facet columns, folded in Swift. Measured on 100k synthetic items, 122–218 ms in a debug build (NFR-P10).
+- Options considered: jobs and collections only in SQLite (lost on rebuild, against NFR-R3); a facet query per facet (8 table scans, 418–697 ms); a row-by-row Swift scan (368 ms for 100k items).

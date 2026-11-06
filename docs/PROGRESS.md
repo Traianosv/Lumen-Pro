@@ -33,13 +33,13 @@ Updated by Claude at every P-END.
 
 | ID | Short title | Priority | Status | Tests | Notes |
 | --- | --- | --- | --- | --- | --- |
-| LIB-01 | File-based library: originals stay in user-visible folders; database is an index that c... | P0 | Not started | |  |
-| LIB-02 | Jobs (sessions) and collections; smart collections by any metadata or edit field | P0 | Not started | |  |
-| LIB-03 | Virtual copies with independent edits | P0 | In progress | oef_tests: lib_03_virtual_copy_id_must_match_and_be_safe | Storage format only (ADR-003); library UI in 3.2. |
-| LIB-04 | Full non-destructive edit history per image, stored in the sidecar | P0 | In progress | oef_tests: lib_04_* (4 tests) | History storage done (history.jsonl). UI history scrubber is Phase 4.1. |
-| LIB-05 | Snapshots (named states) | P0 | Not started | |  |
-| LIB-06 | Full-text and faceted search: camera, lens, ISO, date, rating, keyword, face cluster, l... | P0 | Not started | |  |
-| LIB-07 | Smart previews (2560 px lossy DNG) to edit when originals are offline | P0 | Not started | |  |
+| LIB-01 | File-based library: originals stay in user-visible folders; database is an index that c... | P0 | In progress | LibraryTests: lib01AddOriginalIndexesItemAndNeverWritesOriginal, lib01DriveRemovalMarksOfflineThenReconnects | File-based library, volumes with bookmarks, offline/online, sidecar next to original. Security-scoped access on iPadOS compiled in CI only; not tried with a real external drive on an iPad yet. |
+| LIB-02 | Jobs (sessions) and collections; smart collections by any metadata or edit field | P0 | Done | LibraryTests: lib02JobsLiveInSidecars, lib02SmartCollectionsOnMetadataAndEditFields, lib02ManualCollectionsKeepOrder | Smart rules on fixed fields, keyword, iptc:<field>, edit:<JSON path>; all/any; job-scoped. UI comes with the workspaces. |
+| LIB-03 | Virtual copies with independent edits | P0 | Done | LibraryTests: lib03VirtualCopiesHaveIndependentEdits; oef_tests lib_03_* | copies/<id>/edit.json (ADR-003). |
+| LIB-04 | Full non-destructive edit history per image, stored in the sidecar | P0 | Done | LibraryTests: lib04AndLib05SnapshotsAndHistory; oef_tests lib_04_*; OEFTests lib04HistoryRoundTrip | history.jsonl per asset. History scrubber UI is 4.1. |
+| LIB-05 | Snapshots (named states) | P0 | Done | LibraryTests: lib04AndLib05SnapshotsAndHistory | Create, list, restore (restore recorded in history). |
+| LIB-06 | Full-text and faceted search: camera, lens, ISO, date, rating, keyword, face cluster, l... | P0 | In progress | LibraryTests: lib06SearchTextFiltersAndFacets, nfrP10SearchUnder300msWith100kAssets | FTS5 text + camera, lens, ISO, date, rating, flag, label, keyword, location, file type. Face-cluster facet waits for face detection (CUL-06/CUL-08). Camera/lens/ISO/date values need EXIF decode (RAW-01, META-01). |
+| LIB-07 | Smart previews (2560 px lossy DNG) to edit when originals are offline | P0 | Blocked |  | Needs RAW decode (2.1) and DNG export (2.7). |
 | LIB-08 | Optional end-to-end encrypted sync between user devices over local network or user's ow... | P1 | Not started | |  |
 | LIB-09 | Import of Lightroom Classic catalogs and XMP, with a migration report | P1 | Not started | |  |
 
@@ -181,7 +181,7 @@ Updated by Claude at every P-END.
 | --- | --- | --- | --- | --- | --- |
 | AUT-01 | Read and preserve C2PA manifests from cameras | P0 | Not started | |  |
 | AUT-02 | Append signed C2PA actions for every edit on export; mark any AI-assisted step | P0 | Not started | |  |
-| AUT-03 | Open Edit Format (OEF) sidecar: documented JSON schema with full history (see 6.4) | P0 | Done | oef_tests: aut_03_* (6 tests) | Schema spec/oef/schema.json + core-rs/oef + spec/oef/README.md. Validated on macOS only. |
+| AUT-03 | Open Edit Format (OEF) sidecar: documented JSON schema with full history (see 6.4) | P0 | Done | oef_tests: aut_03_*; ffi tests; OEFTests (Swift -> C -> Rust) | Schema + core-rs/oef + C API (lumen_rs.h) + Swift wrapper. |
 | AUT-04 | XMP fallback write for basic settings (crop, WB, exposure, ratings, keywords) | P0 | Not started | |  |
 | AUT-05 | Export "edit bundle": originals + sidecars + rendered previews in a folder structure | P0 | Not started | |  |
 
@@ -255,10 +255,10 @@ Updated by Claude at every P-END.
 | NFR-P7 | AI denoise: under 10 s | P0 | Not started | | |
 | NFR-P8 | Batch export, full-res JPEG: at least 60 images per minute | P0 | Not started | | |
 | NFR-P9 | Style model training (500 images): under 5 minutes, on charger | P0 | Not started | | |
-| NFR-P10 | Library with 100,000 assets: search results under 300 ms | P0 | Not started | | |
+| NFR-P10 | Library with 100,000 assets: search results under 300 ms | P0 | In progress | LibraryTests: nfrP10SearchUnder300msWith100kAssets | Mac, debug build, 100k synthetic items, results + facets: filtered 122 ms, one word 153 ms, whole library 218 ms. Worst case (every facet combination unique) about 370 ms in debug. Not yet measured on an iPad. |
 | NFR-R1 | No original file is ever modified; all edits live in sidecars. | P0 | In progress | oef_tests: nfr_r1_* (2 tests) | OEF library never writes originals. Must be re-proven for ingest (3.3) and export (2.7). |
 | NFR-R2 | Sidecar writes are atomic (write to temp, fsync, rename). | P0 | Done | oef_tests: nfr_r2_* (2 tests, incl. kill -9 mid-write); mutation-checked | Atomic write: temp, fsync, rename, fsync dir. |
-| NFR-R3 | Database is a rebuildable cache; "Rebuild from sidecars" restores everything. | P0 | In progress | oef_tests: nfr_r3_rebuild_index_entry_from_package_and_copies | Index rows from sidecars done; SQLite rebuild command in 3.2. |
+| NFR-R3 | Database is a rebuildable cache; "Rebuild from sidecars" restores everything. | P0 | Done | LibraryTests: nfrR3RebuildFromSidecarsRestoresEverything; oef_tests nfr_r3_* | Rebuild in place and from a deleted database restore items, ratings, keywords, IPTC, virtual copies, snapshots, jobs (from sidecars) and collections (collections.json). Volumes must be re-added after deleting the database (bookmarks are library-only, ADR-009). |
 | NFR-R4 | Crash-free sessions at least 99.8%. | P0 | Not started | | |
 | NFR-R5 | Autosave edit state every 2 s and on backgrounding. | P0 | Not started | | |
 | NFR-R6 | Thermal management: long jobs pause or slow down when the device is thermally critical ... | P0 | Not started | | |
@@ -289,6 +289,7 @@ Duplicates found: none. Unclear priority: CLR-07, EXP-07, RAW-08, RET-08 (see do
 | 1.2 C ABI and Swift bridge | Done | 9 C++ ABI tests + 5 Swift bridge tests (8-thread / 8-task concurrency). ASan and TSan clean in CI run #1 and #2 (they cannot run on the local Command Line Tools). |
 | 1.3 Golden and perf harness | Done (harness) | `make golden`: CIEDE2000 gate (mean < 1.0, p99/max reported), heat map + actual TIFF on failure, `golden-update` needs CONFIRM=1. 5 colour tests (all 34 Sharma 2005 pairs) + 8 harness tests. Placeholder case synthetic/chart passes at dE 0. `make perf`: best-of-30 timings vs tests/perf/baselines.json, fails > 10%; baseline recorded for Mac16,12-arm64. Waiting on you: RAWs + uncompressed 16-bit sRGB TIFF references (tests/golden/README.md). Device timings need XCTest on a real iPad. |
 | 1.4 Spikes S1–S6 | Not started | Need iPad, Xcode, camera, colorimeter |
+| 3.2 Library and database | In progress (out of phase order, ADR-008) | LIB-02..05 and NFR-R3 done; LIB-01, LIB-06, NFR-P10 need on-device checks; LIB-07 blocked. 10 library tests + 4 OEF bridge tests. |
 | 1.5 OEF v1 | Done | 21 Rust tests; README documents every field |
 
 ## Sub-steps

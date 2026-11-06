@@ -303,6 +303,8 @@ name = "lumen_ffi"
 version = "0.1.0"
 dependencies = [
  "oef",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

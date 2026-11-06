@@ -2,13 +2,14 @@
 //! cache that can be rebuilt from sidecars). Fields mirror the `asset`,
 //! `edit_state` and `rating` tables in PRD 6.5.
 
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::error::Result;
 use crate::model::Edit;
 use crate::package::Package;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct IndexEntry {
     pub asset_id: String,
     pub source: String,
@@ -21,6 +22,9 @@ pub struct IndexEntry {
     pub flag: String,
     pub color_label: String,
     pub keywords: Vec<String>,
+    /// The whole edit document, so the library can filter on any edit field
+    /// (LIB-02) and list snapshots (LIB-05).
+    pub edit: Value,
 }
 
 /// Stable hash of the rendering settings (global, layers, crop): FNV-1a 64
@@ -56,6 +60,7 @@ fn entry_for(edit: &Edit, copy_id: Option<String>) -> IndexEntry {
         flag: meta.flag.unwrap_or_else(|| "none".to_string()),
         color_label: meta.color_label.unwrap_or_else(|| "none".to_string()),
         keywords: meta.keywords,
+        edit: serde_json::to_value(edit).unwrap_or(Value::Null),
     }
 }
 

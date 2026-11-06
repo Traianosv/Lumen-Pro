@@ -13,3 +13,4 @@ secrets/
 tests/golden/raw/*
 !tests/golden/raw/.gitkeep
 tests/golden/out/
+apps/ios/LumenCore/Frameworks/

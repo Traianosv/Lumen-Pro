@@ -27,3 +27,19 @@ pub use validate::{schema, validate_edit, validate_history_entry};
 pub fn xxhash64_hex(bytes: &[u8]) -> String {
     format!("{:016x}", xxhash_rust::xxh64::xxh64(bytes, 0))
 }
+
+/// XXH64 (seed 0) of a file, streamed in 1 MiB chunks (ING-04, `asset.xxhash64`).
+pub fn xxhash64_file(path: &std::path::Path) -> Result<String> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path).map_err(error::io_err(path))?;
+    let mut hasher = xxhash_rust::xxh64::Xxh64::new(0);
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        let n = file.read(&mut buf).map_err(error::io_err(path))?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(format!("{:016x}", hasher.digest()))
+}
