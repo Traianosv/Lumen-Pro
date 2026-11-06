@@ -3,6 +3,11 @@
 
 BUILD      := build
 SWIFT_PKG  := apps/ios/LumenCore
+# SwiftPM build products live outside ~/Documents: iCloud Drive syncs that
+# folder and touches files mid-build ("modified during the build"), and would
+# upload gigabytes of build output.
+SWIFT_SCRATCH ?= $(HOME)/Library/Caches/LumenPro/swiftpm
+SWIFTPM := --scratch-path "$(SWIFT_SCRATCH)"
 JOBS       ?= $(shell sysctl -n hw.ncpu 2>/dev/null || echo 4)
 # Simulator for ios-test; CI overrides it with whatever iPad the runner has.
 IOS_DEST   ?= platform=iOS Simulator,name=iPad Pro 13-inch (M4)
@@ -55,15 +60,15 @@ rs-xcframework:
 	scripts/build-rust-xcframework.sh $(if $(IOS),--require-ios,)
 
 swift-test: rs-xcframework
-	cd $(SWIFT_PKG) && swift test $(SWIFT_TEST_FLAGS)
+	cd $(SWIFT_PKG) && swift test $(SWIFTPM) $(SWIFT_TEST_FLAGS)
 
 # --- macOS dev harness (no Xcode needed, ADR-006) ----------------------------
 mac-run: rs-xcframework
-	cd $(SWIFT_PKG) && swift run LumenDevMac
+	cd $(SWIFT_PKG) && swift run $(SWIFTPM) LumenDevMac
 
 mac-snapshot: rs-xcframework
 	mkdir -p $(BUILD)/snapshots
-	cd $(SWIFT_PKG) && swift run LumenDevMac --snapshot "$(CURDIR)/$(BUILD)/snapshots"
+	cd $(SWIFT_PKG) && swift run $(SWIFTPM) LumenDevMac --snapshot "$(CURDIR)/$(BUILD)/snapshots"
 
 # --- iOS app: needs full Xcode, so it runs in CI (ADR-006), not on this Mac --
 ios:
@@ -99,7 +104,7 @@ perf: core rs-xcframework
 	$(BUILD)/core/lumen_perf "$(MACHINE)" > $(BUILD)/perf.json
 	python3 scripts/perf_compare.py $(BUILD)/perf.json $(PERF_BASELINES)
 	# NFR-P10: library search on 100k items, release build, gated outside CI.
-	cd $(SWIFT_PKG) && swift test -c release -Xswiftc -enable-testing --filter nfrP10 $(SWIFT_TEST_FLAGS)
+	cd $(SWIFT_PKG) && swift test $(SWIFTPM) -c release -Xswiftc -enable-testing --filter nfrP10 $(SWIFT_TEST_FLAGS)
 
 perf-update: core
 	@test "$(CONFIRM)" = "1" || { echo "Refusing: this replaces this machine's baseline. Pass CONFIRM=1"; exit 1; }
@@ -111,4 +116,4 @@ lint:
 	cd core-rs && cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings
 
 clean:
-	rm -rf $(BUILD) core-rs/target $(SWIFT_PKG)/.build
+	rm -rf $(BUILD) core-rs/target $(SWIFT_PKG)/.build "$(SWIFT_SCRATCH)"
