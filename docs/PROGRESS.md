@@ -12,8 +12,8 @@ Updated by Claude at every P-END.
 | ING-03 | Select by date, folder, rating set in camera, or protected flag | P0 | Not started | |  |
 | ING-04 | Copy with checksum (xxHash64) verification; resume after interruption | P0 | In progress | ingest copy_tests + resume_tests: ing_04_* (6 tests, incl. kill -9 mid-copy, card pulled mid-read; mutation-checked); lumen_ffi ing_04_*; IngestCopyTests ing04* | 3.3a: copy engine + resume journal in core-rs/ingest (ADR-011). Import session wiring is 3.3d. Not yet tried with a real card pulled on an iPad. |
 | ING-05 | Simultaneous primary + backup destination (internal + external SSD) | P0 | In progress | ingest copy_tests: ing_05_* (2 tests); IngestCopyTests ing05CopiesToPrimaryAndBackupVerified | 3.3a: one read, written to every destination at once, each verified. Destination pickers are 3.3e. Not yet tried with an external SSD on an iPad. |
-| ING-06 | Rename templates with tokens: date, time, camera serial, sequence, job name | P0 | Not started | |  |
-| ING-07 | Pair RAW+JPEG and dual-slot duplicates; user chooses which to keep | P0 | Not started | |  |
+| ING-06 | Rename templates with tokens: date, time, camera serial, sequence, job name | P0 | In progress | RenameTemplateTests: ing06* (6 tests) | 3.3b: tokens {date[:pattern]} {time[:pattern]} {serial} {seq[:digits]} {job} {original}; locale-aware dates (en, el, ja, de tested); safe names; case-insensitive collision suffix (ADR-012). Camera serial and capture date come from 3.3c; template picker UI is 3.3e. |
+| ING-07 | Pair RAW+JPEG and dual-slot duplicates; user chooses which to keep | P0 | In progress | PairingTests: ing07* (7 tests); RenameTemplateTests: ing07RawJpegPairsShareName (mutation-checked) | 3.3b: groups by base name + capture second across folders and slots; RAW only / JPEG only / both; prefer slot 1 or 2 (ADR-012). Choice UI is 3.3e. Not yet tried with files from a real dual-slot camera. |
 | ING-08 | Apply IPTC template, keywords and develop preset on import | P0 | Not started | |  |
 | ING-09 | Import in background while culling already-copied files | P0 | Not started | |  |
 | ING-10 | Optional "eject when done" and "format reminder" | P1 | Not started | |  |
@@ -290,7 +290,7 @@ Duplicates found: none. Unclear priority: CLR-07, EXP-07, RAW-08, RET-08 (see do
 | 1.3 Golden and perf harness | Done (harness) | `make golden`: CIEDE2000 gate (mean < 1.0, p99/max reported), heat map + actual TIFF on failure, `golden-update` needs CONFIRM=1. 5 colour tests (all 34 Sharma 2005 pairs) + 8 harness tests. Placeholder case synthetic/chart passes at dE 0. `make perf`: best-of-30 timings vs tests/perf/baselines.json, fails > 10%; baseline recorded for Mac16,12-arm64. Waiting on you: RAWs + uncompressed 16-bit sRGB TIFF references (tests/golden/README.md). Device timings need XCTest on a real iPad. |
 | 1.4 Spikes S1–S6 | Not started | Need iPad, Xcode, camera, colorimeter |
 | 3.1 App shell and design system | In progress | Tab bar (5 workspaces), top bar, 380 pt tool panel / iPhone sheet (30% max), filmstrip, left rail, dark and 18% grey tones (WCAG-tested), Metal canvas with pan / pinch / double-tap 100% (GPU read-back tests), precision slider (typed, 10x fine drag, arrows, double-tap reset, VoiceOver adjustable), remappable shortcut map + overlay + menu commands, String Catalog (77 strings). 30 model/renderer tests on Mac (GPU tests also pass on CI runners). CI run #9 (https://github.com/Traianosv/Lumen-Pro/actions/runs/42292477223): 4 iPad UI tests passed on the simulator (navigation, typed slider value, shortcut overlay, engine version). Not yet checked: on-device slider feel with finger, Pencil and keyboard; two-finger fine drag; iPhone sheet; iPadOS ⌘-hold overlay. |
-| 3.3 Ingest | In progress | Split into 3.3a–e (see Sub-steps). 3.3a copy engine done on host. |
+| 3.3 Ingest | In progress | Split into 3.3a–e (see Sub-steps). 3.3a copy engine and 3.3b rename + pairing done on host. |
 | 3.2 Library and database | In progress (out of phase order, ADR-008) | LIB-02..05 and NFR-R3 done; LIB-01, LIB-06, NFR-P10 need on-device checks; LIB-07 blocked. 10 library tests + 4 OEF bridge tests. |
 | 1.5 OEF v1 | Done | 21 Rust tests; README documents every field |
 
@@ -299,7 +299,7 @@ Duplicates found: none. Unclear priority: CLR-07, EXP-07, RAW-08, RET-08 (see do
 | Sub-step | Status | Evidence |
 | --- | --- | --- |
 | 3.3a Copy engine (ING-04, ING-05) | Done (host) | core-rs/ingest: 10 tests; FFI 2 tests; Swift bridge 3 tests; `make perf` NFR-P5 382–591 MB/s |
-| 3.3b Rename + pairing (ING-06, ING-07) | Not started | |
+| 3.3b Rename + pairing (ING-06, ING-07) | Done (host) | LumenIngest target: 14 tests; `make test` 61 Swift tests passed |
 | 3.3c Sources, previews, selection (ING-01..03) | Not started | Metadata via Apple ImageIO (owner decision 2026-11-08) |
 | 3.3d Import session (ING-08, ING-09, 7.7 storage) | Not started | |
 | 3.3e Ingest sheet UI | Not started | |
