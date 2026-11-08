@@ -6,7 +6,8 @@
  * - Strings in are NUL-terminated UTF-8. Strings out are allocated by the
  *   library and must be released with lumen_rs_string_free().
  * - All functions are thread-safe. Panics never cross this boundary.
- * - JSON in and out follows spec/oef/schema.json.
+ * - JSON in and out follows spec/oef/schema.json (OEF calls) or the
+ *   shapes documented per function (ingest calls).
  */
 #ifndef LUMEN_RS_H
 #define LUMEN_RS_H
@@ -24,6 +25,7 @@ typedef enum lumen_rs_status {
   LUMEN_RS_E_UNSUPPORTED_VERSION = 5,
   LUMEN_RS_E_CORRUPT = 6,          /* corrupt history.jsonl */
   LUMEN_RS_E_WOULD_TOUCH_ORIGINAL = 7, /* NFR-R1 guard */
+  LUMEN_RS_E_SOURCE_LOST = 8,      /* ingest source unreadable, e.g. card removed (PRD 7.7) */
   LUMEN_RS_E_INTERNAL = 99
 } lumen_rs_status;
 
@@ -67,6 +69,36 @@ lumen_rs_status lumen_rs_oef_index_package(const char* package_dir, char** out_j
 
 /* XXH64 (seed 0) of a file's bytes, as 16 lower-case hex digits (ING-04). */
 lumen_rs_status lumen_rs_xxhash64_file(const char* path, char** out_hex);
+
+/* --- Ingest (PRD 4.1, ING-04, ING-05; core-rs/ingest) ------------------- */
+
+/* Copies source_path to every path in destinations_json (a JSON array of
+ * absolute paths) at once, hashing with XXH64 while reading. Each copy is
+ * fsynced, read back and compared before it gets its final name; a different
+ * existing file is never overwritten. The source is opened read-only.
+ * Report JSON: {"bytes":N,"xxhash64":"16 hex","destinations":[{"status":
+ * "verified"|"already_present"|"checksum_mismatch"|"exists"|"failed",
+ * "path":"..", ("expected","actual" | "message")}]}, in input order.
+ * Returns LUMEN_RS_E_SOURCE_LOST if the source cannot be read to the end
+ * (no partial file is left anywhere). */
+lumen_rs_status lumen_rs_ingest_copy(const char* source_path, const char* destinations_json,
+                                     char** out_report_json);
+
+/* {"size":N,"mtime_ms":N} of a source file; journal entries match on it. */
+lumen_rs_status lumen_rs_ingest_source_stamp(const char* source_path, char** out_json);
+
+/* Entries of the resume journal at journal_path (JSON Lines; created if
+ * missing) as a JSON array of {"source","size","mtime_ms","xxhash64",
+ * "destinations":[..],"state":"verified"|"failed"}. A torn last line from a
+ * crash is ignored; any other bad line gives LUMEN_RS_E_CORRUPT. */
+lumen_rs_status lumen_rs_ingest_journal_load(const char* journal_path, char** out_json);
+
+/* Appends and fsyncs the outcome of copying source_path (keyed by
+ * source_key, normally its path relative to the card root), from a report
+ * returned by lumen_rs_ingest_copy. State is "verified" only when every
+ * destination verified. */
+lumen_rs_status lumen_rs_ingest_journal_record(const char* journal_path, const char* source_key,
+                                               const char* source_path, const char* report_json);
 
 #ifdef __cplusplus
 }
