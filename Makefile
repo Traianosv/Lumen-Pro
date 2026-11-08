@@ -100,16 +100,21 @@ golden-update: core
 	@test "$(CONFIRM)" = "1" || { echo "Refusing: this overwrites reference images. Check the renders, then pass CONFIRM=1"; exit 1; }
 	$(BUILD)/core/lumen_golden update $(GOLDEN_DIR) --confirm
 
+# NFR-P5: ingest copy + verify (release), also fails under 200 MB/s.
+INGEST_BENCH = cd core-rs && cargo run --quiet --release -p ingest --bin ingest_bench -- "$(MACHINE)"
+
 perf: core rs-xcframework
 	$(BUILD)/core/lumen_perf "$(MACHINE)" > $(BUILD)/perf.json
-	python3 scripts/perf_compare.py $(BUILD)/perf.json $(PERF_BASELINES)
+	$(INGEST_BENCH) > $(CURDIR)/$(BUILD)/perf-ingest.json
+	python3 scripts/perf_compare.py $(BUILD)/perf.json,$(BUILD)/perf-ingest.json $(PERF_BASELINES)
 	# NFR-P10: library search on 100k items, release build, gated outside CI.
 	cd $(SWIFT_PKG) && swift test $(SWIFTPM) -c release -Xswiftc -enable-testing --filter nfrP10 $(SWIFT_TEST_FLAGS)
 
 perf-update: core
 	@test "$(CONFIRM)" = "1" || { echo "Refusing: this replaces this machine's baseline. Pass CONFIRM=1"; exit 1; }
 	$(BUILD)/core/lumen_perf "$(MACHINE)" > $(BUILD)/perf.json
-	python3 scripts/perf_compare.py $(BUILD)/perf.json $(PERF_BASELINES) --update
+	$(INGEST_BENCH) > $(CURDIR)/$(BUILD)/perf-ingest.json
+	python3 scripts/perf_compare.py $(BUILD)/perf.json,$(BUILD)/perf-ingest.json $(PERF_BASELINES) --update
 
 lint:
 	find core -name '*.cpp' -o -name '*.h' | xargs clang-format --dry-run --Werror

@@ -5,6 +5,9 @@ Usage:
   perf_compare.py <results.json> <baselines.json>            check, exit 1 on >10% regression
   perf_compare.py <results.json> <baselines.json> --update   store results as this machine's baseline
 
+<results.json> may be a comma-separated list (e.g. lumen_perf + ingest_bench
+output); the files are merged and must name the same machine.
+
 Baselines are kept per machine key (hardware model + architecture), because
 timings from different machines are not comparable. A machine with no baseline
 passes with a notice. Standard library only.
@@ -21,8 +24,15 @@ def main(argv):
         return 2
     results_path, baselines_path = argv[1], argv[2]
     update = "--update" in argv[3:]
-    with open(results_path) as f:
-        results = json.load(f)
+    results = {"machine": None, "results": {}}
+    for path in results_path.split(","):
+        with open(path) as f:
+            part = json.load(f)
+        if results["machine"] not in (None, part["machine"]):
+            print(f"machine mismatch: {results['machine']} vs {part['machine']} in {path}")
+            return 2
+        results["machine"] = part["machine"]
+        results["results"].update(part["results"])
     try:
         with open(baselines_path) as f:
             baselines = json.load(f)

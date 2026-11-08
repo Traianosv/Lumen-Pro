@@ -92,3 +92,17 @@ Template:
   5. **Canvas:** Metal, shader compiled at runtime (works with the Command Line Tools), drawn on demand only. At 100% and above, nearest-neighbour sampling shows true pixels. Pixels pass through unchanged until the colour-managed display transform (CLR-01).
   6. **Snapshots:** `ImageRenderer` cannot draw MTKView or ScrollView contents, so `make mac-snapshot` sets `canvasSnapshotMode`, which draws the canvas with Core Graphics and lays out scroll content directly. The real app is unaffected.
 - Not verifiable on this Mac (CI or device only): two-finger fine drag (UIKit gesture), the iPhone bottom sheet (max 30% height), the iPadOS ⌘-hold overlay, Apple Pencil input.
+
+## ADR-011 — Ingest (playbook 3.3): copy engine in Rust, orchestration in Swift, metadata from ImageIO
+- Date: 2026-11-08
+- Decision:
+  1. **Split.** 3.3 runs as five sub-steps (3.3a copy engine, 3.3b rename + pairing, 3.3c sources + previews + selection, 3.3d import session, 3.3e sheet UI), each its own PR under 600 lines.
+  2. **Copy engine in Rust** (`core-rs/ingest`, reached through `lumen_rs.h`). One read of the source, written to every destination at once (ING-05), XXH64 computed while reading. Each copy goes to a hidden temp file (`.NAME.ingest-PID-N`), is fsynced, read back and compared with the source hash, and only then renamed to its final name and the folder fsynced. So a file under its final name is always complete and verified. A failed or mismatched copy is deleted; a different file already at the name is never overwritten (`exists`); an identical one counts as verified (`already_present`, covers a crash between rename and journal write).
+  3. **Card removed mid-copy (PRD 7.7):** a read error stops that file with `LUMEN_RS_E_SOURCE_LOST`, removes every temp file, and leaves verified files alone.
+  4. **Resume journal:** JSON Lines at a path the caller picks (planned: `<primary>/.lumen-ingest/<session>.jsonl`), one fsynced line per finished file, keyed by the path relative to the card root plus size and mtime (a reformatted card reuses names). A torn last line is ignored. Stale temp files from a killed run are removed when that file is copied again.
+  5. **Metadata and embedded previews** (3.3c) come from Apple ImageIO behind a `MetadataReader` protocol, by the owner's choice: no new dependency, broad RAW coverage including CR3. LibRaw (2.1) can replace it later and is needed for Android.
+  6. **Rename and pairing** (3.3b) are Swift, because PRD 5.7 asks for locale-aware date tokens and Foundation provides them.
+  7. **NFR-P5 gate:** `make perf` runs `ingest_bench` (512 MiB, primary + backup, verified, best of 3, release) and fails under 200 MB/s. `perf_compare.py` now accepts several result files separated by commas.
+- Options considered: Swift copy engine (not reusable on Android); copy then hash in a second pass over the source (reads the card twice: half the throughput); verifying after rename (a corrupt file could be seen under its final name).
+- Limits: the read-back may be served from the OS page cache rather than the media, so it proves what the OS will hand back, not necessarily what is on the platter. Bypassing the cache (`F_NOCACHE`) needs `unsafe` libc calls outside the ffi crate; revisit if a field failure shows it matters. Host throughput includes the page cache and an internal SSD; device numbers need an iPad and a UHS-II reader. No regression baseline for `ingest_copy_512mb_x2` yet, since host runs varied more than 10% (382–591 MB/s).
+
