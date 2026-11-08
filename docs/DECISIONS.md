@@ -106,3 +106,15 @@ Template:
 - Options considered: Swift copy engine (not reusable on Android); copy then hash in a second pass over the source (reads the card twice: half the throughput); verifying after rename (a corrupt file could be seen under its final name).
 - Limits: the read-back may be served from the OS page cache rather than the media, so it proves what the OS will hand back, not necessarily what is on the platter. Bypassing the cache (`F_NOCACHE`) needs `unsafe` libc calls outside the ffi crate; revisit if a field failure shows it matters. Host throughput includes the page cache and an internal SSD; device numbers need an iPad and a UHS-II reader. No regression baseline for `ingest_copy_512mb_x2` yet, since host runs varied more than 10% (382–591 MB/s).
 
+## ADR-012 — Rename tokens and pairing rules (playbook 3.3b)
+- Date: 2026-11-09
+- Decision:
+  1. **Tokens:** `{date[:pattern]}` (default `yyyyMMdd`), `{time[:pattern]}` (default `HHmmss`), `{serial}`, `{seq[:digits]}` (default 4, 1–9), `{job}`, `{original}`. Patterns are Unicode date field patterns, formatted with the user's locale and Gregorian calendar, so month and weekday names follow PRD 5.7. Unknown tokens and bad arguments are rejected when the template is saved, not at import time. The original extension is always kept.
+  2. **Missing values:** no capture date uses the file date; an empty `{serial}` or `{job}` is dropped together with one neighbouring separator; an empty result falls back to the original name.
+  3. **Sequence digits are ASCII** in every locale. PRD 5.7 asks for locale-aware number tokens, but file names must sort the same in every app, OS and FTP server, and the 7 v1.0 languages all use ASCII digits anyway. Revisit if a language with its own digits is added.
+  4. **Safe names:** `/ \ : * ? " < > |` and control characters become `_`; leading/trailing spaces and dots are removed; 200-character cap (exFAT allows 255 UTF-16 units).
+  5. **Collisions** are checked ignoring case (exFAT, default APFS) against the destination and earlier names in the same import; a suffix `-2`, `-3`… is added. A RAW+JPEG pair takes one base name that is free for every extension.
+  6. **Pairing:** files form one image when base name (ignoring case) and capture second match, across folders and card slots, which covers RAW-to-slot-1 / JPEG-to-slot-2. Without a capture time, only files in the same folder and slot pair. Within an image, files with the same name, size and capture second on different slots are duplicates (backup mode).
+  7. **Choices:** formats (both, RAW only, JPEG only; an image without the other format keeps what it has) and slots (all, or one copy of each duplicate preferring slot N; files on one card only are always kept). Nothing is dropped silently: the import sheet (3.3e) shows the counts.
+- Options considered: locale digits for `{seq}` (sorting breaks across tools); pairing by name only (folder roll-over and two bodies with the same counter would merge different photos); pairing by hash for duplicates (needs reading every file twice before the copy; name + size + time is enough to group, and ING-04 verifies the bytes that are copied).
+

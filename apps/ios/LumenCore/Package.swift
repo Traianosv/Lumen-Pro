@@ -14,6 +14,7 @@ let package = Package(
     products: [
         .library(name: "LumenCore", targets: ["LumenCore"]),
         .library(name: "LumenLibrary", targets: ["LumenLibrary"]),
+        .library(name: "LumenIngest", targets: ["LumenIngest"]),
         .library(name: "LumenUI", targets: ["LumenUI"]),
         .executable(name: "LumenDevMac", targets: ["LumenDevMac"]),
     ],
@@ -37,12 +38,16 @@ let package = Package(
             dependencies: ["LumenCore", .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: swift6
         ),
+        // Ingest planning (PRD 4.1, playbook 3.3): rename, pairing; later
+        // sources, previews and the import session (ADR-011).
+        .target(name: "LumenIngest", swiftSettings: swift6),
         .target(
             name: "LumenUI", dependencies: ["LumenCore"],
             resources: [.process("Resources")], swiftSettings: swift6),
         .executableTarget(name: "LumenDevMac", dependencies: ["LumenUI"], swiftSettings: swift6),
         .testTarget(name: "LumenCoreTests", dependencies: ["LumenCore"]),
         .testTarget(name: "LumenLibraryTests", dependencies: ["LumenLibrary"]),
+        .testTarget(name: "LumenIngestTests", dependencies: ["LumenIngest"]),
         .testTarget(name: "LumenUITests", dependencies: ["LumenUI"]),
     ],
     cxxLanguageStandard: .cxx20
