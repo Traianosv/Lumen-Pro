@@ -313,6 +313,7 @@ dependencies = [
 name = "lumen_ffi"
 version = "0.1.0"
 dependencies = [
+ "ingest",
  "oef",
  "serde_json",
  "tempfile",

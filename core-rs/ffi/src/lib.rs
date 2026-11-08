@@ -20,6 +20,7 @@ pub enum LumenRsStatus {
     UnsupportedVersion = 5,
     Corrupt = 6,
     WouldTouchOriginal = 7,
+    SourceLost = 8,
     Internal = 99,
 }
 
@@ -45,6 +46,24 @@ impl From<Error> for Failure {
             Error::WouldTouchOriginal(_) => LumenRsStatus::WouldTouchOriginal,
         };
         Failure(status, e.to_string())
+    }
+}
+
+impl From<ingest::Error> for Failure {
+    fn from(e: ingest::Error) -> Self {
+        let status = match &e {
+            ingest::Error::SourceLost { .. } => LumenRsStatus::SourceLost,
+            ingest::Error::NoDestinations => LumenRsStatus::InvalidArgument,
+            ingest::Error::Journal { .. } => LumenRsStatus::Io,
+            ingest::Error::CorruptJournal { .. } => LumenRsStatus::Corrupt,
+        };
+        Failure(status, e.to_string())
+    }
+}
+
+impl From<std::io::Error> for Failure {
+    fn from(e: std::io::Error) -> Self {
+        Failure(LumenRsStatus::Io, e.to_string())
     }
 }
 
@@ -247,6 +266,66 @@ pub extern "C" fn lumen_rs_xxhash64_file(
     guard(|| put(out_hex, oef::xxhash64_file(Path::new(arg(path, "path")?))?))
 }
 
+/// Verified copy of one file to every destination in `destinations_json`
+/// (a JSON array of paths). Writes the report as JSON (ING-04, ING-05).
+#[no_mangle]
+pub extern "C" fn lumen_rs_ingest_copy(
+    source_path: *const c_char,
+    destinations_json: *const c_char,
+    out_report_json: *mut *mut c_char,
+) -> LumenRsStatus {
+    guard(|| {
+        let source = PathBuf::from(arg(source_path, "source_path")?);
+        let dests: Vec<PathBuf> =
+            serde_json::from_str(arg(destinations_json, "destinations_json")?)?;
+        let report = ingest::copy_verified(&source, &dests, &ingest::CopyOptions::default())?;
+        put(out_report_json, serde_json::to_string(&report)?)
+    })
+}
+
+/// Size and mtime of a source file as JSON `{"size":..,"mtime_ms":..}`.
+#[no_mangle]
+pub extern "C" fn lumen_rs_ingest_source_stamp(
+    source_path: *const c_char,
+    out_json: *mut *mut c_char,
+) -> LumenRsStatus {
+    guard(|| {
+        let stamp = ingest::SourceStamp::of(Path::new(arg(source_path, "source_path")?))?;
+        put(out_json, serde_json::to_string(&stamp)?)
+    })
+}
+
+/// All entries of a resume journal as a JSON array (creates an empty one).
+#[no_mangle]
+pub extern "C" fn lumen_rs_ingest_journal_load(
+    journal_path: *const c_char,
+    out_json: *mut *mut c_char,
+) -> LumenRsStatus {
+    guard(|| {
+        let journal = ingest::Journal::open(Path::new(arg(journal_path, "journal_path")?))?;
+        let entries: Vec<&ingest::JournalEntry> = journal.entries().collect();
+        put(out_json, serde_json::to_string(&entries)?)
+    })
+}
+
+/// Appends (fsynced) the outcome of copying `source_path`, keyed by
+/// `source_key`, from a report returned by `lumen_rs_ingest_copy`.
+#[no_mangle]
+pub extern "C" fn lumen_rs_ingest_journal_record(
+    journal_path: *const c_char,
+    source_key: *const c_char,
+    source_path: *const c_char,
+    report_json: *const c_char,
+) -> LumenRsStatus {
+    guard(|| {
+        let mut journal = ingest::Journal::open(Path::new(arg(journal_path, "journal_path")?))?;
+        let stamp = ingest::SourceStamp::of(Path::new(arg(source_path, "source_path")?))?;
+        let report: ingest::CopyReport = serde_json::from_str(arg(report_json, "report_json")?)?;
+        let entry = ingest::JournalEntry::verified(arg(source_key, "source_key")?, stamp, &report);
+        Ok(journal.record(&entry)?)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -367,6 +446,62 @@ mod tests {
             LumenRsStatus::Ok
         );
         assert_eq!(take(out), oef::xxhash64_hex(&data));
+    }
+
+    #[test]
+    fn ing_04_ing_05_ffi_copy_journal_round_trip() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let src = tmp.path().join("IMG_0001.CR3");
+        std::fs::write(&src, b"card bytes").expect("seed");
+        let dests = serde_json::json!([
+            tmp.path().join("p/IMG_0001.CR3"),
+            tmp.path().join("b/IMG_0001.CR3")
+        ]);
+        let mut out = std::ptr::null_mut();
+        let status = lumen_rs_ingest_copy(
+            c(src.to_str().expect("utf8")).as_ptr(),
+            c(&dests.to_string()).as_ptr(),
+            &mut out,
+        );
+        assert_eq!(status, LumenRsStatus::Ok, "{}", last_error());
+        let report = take(out);
+        let parsed: serde_json::Value = serde_json::from_str(&report).expect("json");
+        assert_eq!(parsed["xxhash64"], oef::xxhash64_hex(b"card bytes"));
+        assert_eq!(parsed["destinations"][0]["status"], "verified");
+        assert_eq!(parsed["destinations"][1]["status"], "verified");
+
+        let journal = tmp.path().join("p/.lumen-ingest/s.jsonl");
+        let journal_c = c(journal.to_str().expect("utf8"));
+        let status = lumen_rs_ingest_journal_record(
+            journal_c.as_ptr(),
+            c("DCIM/100CANON/IMG_0001.CR3").as_ptr(),
+            c(src.to_str().expect("utf8")).as_ptr(),
+            c(&report).as_ptr(),
+        );
+        assert_eq!(status, LumenRsStatus::Ok, "{}", last_error());
+        let mut out = std::ptr::null_mut();
+        assert_eq!(
+            lumen_rs_ingest_journal_load(journal_c.as_ptr(), &mut out),
+            LumenRsStatus::Ok
+        );
+        let entries: serde_json::Value = serde_json::from_str(&take(out)).expect("json");
+        assert_eq!(entries[0]["source"], "DCIM/100CANON/IMG_0001.CR3");
+        assert_eq!(entries[0]["state"], "verified");
+        assert_eq!(entries[0]["size"], 10);
+    }
+
+    #[test]
+    fn ing_04_ffi_missing_source_is_source_lost() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let mut out = std::ptr::null_mut();
+        let status = lumen_rs_ingest_copy(
+            c(tmp.path().join("gone.CR3").to_str().expect("utf8")).as_ptr(),
+            c(&serde_json::json!([tmp.path().join("p/gone.CR3")]).to_string()).as_ptr(),
+            &mut out,
+        );
+        assert_eq!(status, LumenRsStatus::SourceLost);
+        assert!(last_error().contains("source lost"));
+        assert!(out.is_null());
     }
 
     #[test]

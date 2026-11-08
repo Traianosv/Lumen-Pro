@@ -11,6 +11,7 @@ crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 oef = { path = "../oef" }
+ingest = { path = "../ingest" }
 serde_json.workspace = true
 
 [dev-dependencies]
