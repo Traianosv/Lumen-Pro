@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["oef", "c2pa_bridge", "net", "crypto", "ffi"]
+members = ["oef", "ingest", "c2pa_bridge", "net", "crypto", "ffi"]
 
 [workspace.package]
 version = "0.1.0"
