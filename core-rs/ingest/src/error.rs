@@ -11,6 +11,14 @@ pub enum Error {
     SourceLost { path: PathBuf, source: io::Error },
     /// `copy_verified` was called with no destination.
     NoDestinations,
+    /// The journal could not be read or written.
+    Journal { path: PathBuf, source: io::Error },
+    /// A journal line other than the last one is not valid JSON.
+    CorruptJournal {
+        path: PathBuf,
+        line: usize,
+        message: String,
+    },
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -22,6 +30,16 @@ impl fmt::Display for Error {
                 write!(f, "source lost: {}: {source}", path.display())
             }
             Error::NoDestinations => write!(f, "no destination given"),
+            Error::Journal { path, source } => write!(f, "journal {}: {source}", path.display()),
+            Error::CorruptJournal {
+                path,
+                line,
+                message,
+            } => write!(
+                f,
+                "journal {} line {line} is corrupt: {message}",
+                path.display()
+            ),
         }
     }
 }
@@ -29,7 +47,7 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Error::SourceLost { source, .. } => Some(source),
+            Error::SourceLost { source, .. } | Error::Journal { source, .. } => Some(source),
             _ => None,
         }
     }

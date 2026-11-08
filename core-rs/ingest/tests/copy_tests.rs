@@ -6,7 +6,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use ingest::{copy_verified, CopyOptions, DestOutcome};
+use ingest::{copy_verified, CopyOptions, DestOutcome, Error};
 
 use common::{card_file, leftovers};
 
@@ -112,6 +112,33 @@ fn ing_04_checksum_mismatch_is_detected() {
 }
 
 #[test]
+fn ing_04_identical_file_already_at_destination_counts_as_verified() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let src = card_file(tmp.path(), "IMG_0007.CR3", 50_000, 7);
+    let same = tmp.path().join("a/IMG_0007.CR3");
+    let different = tmp.path().join("b/IMG_0007.CR3");
+    fs::create_dir_all(same.parent().expect("dir")).expect("mkdir");
+    fs::create_dir_all(different.parent().expect("dir")).expect("mkdir");
+    fs::copy(&src, &same).expect("seed same");
+    fs::write(&different, b"someone else's file").expect("seed different");
+
+    let report = copy_verified(
+        &src,
+        &[same.clone(), different.clone()],
+        &CopyOptions::default(),
+    )
+    .expect("copy");
+
+    assert!(matches!(
+        report.destinations[0],
+        DestOutcome::AlreadyPresent { .. }
+    ));
+    assert!(matches!(report.destinations[1], DestOutcome::Exists { .. }));
+    // Never overwrite a file that is not ours.
+    assert_eq!(fs::read(&different).expect("read"), b"someone else's file");
+}
+
+#[test]
 fn nfr_r1_ingest_never_opens_source_for_write() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let src = card_file(tmp.path(), "IMG_0008.CR3", 300_000, 8);
@@ -136,4 +163,12 @@ fn nfr_r1_ingest_never_opens_source_for_write() {
         fs::metadata(&src).expect("meta").permissions().mode() & 0o777,
         0o444
     );
+}
+
+#[test]
+fn ing_04_no_destinations_is_an_error() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let src = card_file(tmp.path(), "x.CR3", 10, 9);
+    let err = copy_verified(&src, &[], &CopyOptions::default()).expect_err("no destinations");
+    assert!(matches!(err, Error::NoDestinations));
 }
