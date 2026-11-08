@@ -10,8 +10,8 @@ Updated by Claude at every P-END.
 | ING-01 | Import from SD/CFexpress reader, camera over USB-C (PTP/MTP), Files app and external SSD | P0 | Not started | |  |
 | ING-02 | Show embedded JPEG previews within 1 s of card mount, before copying | P0 | Not started | |  |
 | ING-03 | Select by date, folder, rating set in camera, or protected flag | P0 | Not started | |  |
-| ING-04 | Copy with checksum (xxHash64) verification; resume after interruption | P0 | Not started | |  |
-| ING-05 | Simultaneous primary + backup destination (internal + external SSD) | P0 | Not started | |  |
+| ING-04 | Copy with checksum (xxHash64) verification; resume after interruption | P0 | In progress | ingest copy_tests + resume_tests: ing_04_* (6 tests, incl. kill -9 mid-copy, card pulled mid-read; mutation-checked); lumen_ffi ing_04_*; IngestCopyTests ing04* | 3.3a: copy engine + resume journal in core-rs/ingest (ADR-011). Import session wiring is 3.3d. Not yet tried with a real card pulled on an iPad. |
+| ING-05 | Simultaneous primary + backup destination (internal + external SSD) | P0 | In progress | ingest copy_tests: ing_05_* (2 tests); IngestCopyTests ing05CopiesToPrimaryAndBackupVerified | 3.3a: one read, written to every destination at once, each verified. Destination pickers are 3.3e. Not yet tried with an external SSD on an iPad. |
 | ING-06 | Rename templates with tokens: date, time, camera serial, sequence, job name | P0 | Not started | |  |
 | ING-07 | Pair RAW+JPEG and dual-slot duplicates; user chooses which to keep | P0 | Not started | |  |
 | ING-08 | Apply IPTC template, keywords and develop preset on import | P0 | Not started | |  |
@@ -250,13 +250,13 @@ Updated by Claude at every P-END.
 | NFR-P2 | First full-quality render on opening an image: under 600 ms | P0 | Not started | | |
 | NFR-P3 | Slider drag preview update: 60 fps (120 fps on ProMotion) | P0 | Not started | | |
 | NFR-P4 | 100% zoom: under 150 ms | P0 | Not started | | |
-| NFR-P5 | Ingest throughput (UHS-II reader): at least 200 MB/s, limited by the card | P0 | Not started | | |
+| NFR-P5 | Ingest throughput (UHS-II reader): at least 200 MB/s, limited by the card | P0 | In progress | ingest perf_tests: nfr_p5_throughput_reported; `make perf` ingest_bench (fails < 200 MB/s) | Host (Mac16,12, internal SSD, release): 382–591 MB/s for primary + backup with verification. No regression baseline recorded yet (runs vary > 10%). Device number needs a UHS-II reader on an iPad. |
 | NFR-P6 | AI subject mask: under 1.5 s | P0 | Not started | | |
 | NFR-P7 | AI denoise: under 10 s | P0 | Not started | | |
 | NFR-P8 | Batch export, full-res JPEG: at least 60 images per minute | P0 | Not started | | |
 | NFR-P9 | Style model training (500 images): under 5 minutes, on charger | P0 | Not started | | |
 | NFR-P10 | Library with 100,000 assets: search results under 300 ms | P0 | In progress | LibraryTests: nfrP10SearchUnder300msWith100kAssets (gated by `make perf`, release build) | Mac M-series, release build, 100k synthetic items, results + facets: filtered 110-142 ms, one word 144-177 ms, whole library 213-255 ms (3 runs, machine under load). Debug builds and CI only report. Worst case (every facet combination unique) not yet measured in release. Not yet measured on an iPad. |
-| NFR-R1 | No original file is ever modified; all edits live in sidecars. | P0 | In progress | oef_tests: nfr_r1_* (2 tests) | OEF library never writes originals. Must be re-proven for ingest (3.3) and export (2.7). |
+| NFR-R1 | No original file is ever modified; all edits live in sidecars. | P0 | In progress | oef_tests: nfr_r1_* (2 tests); ingest copy_tests: nfr_r1_ingest_never_opens_source_for_write | OEF library never writes originals; ingest copies from a read-only source unchanged (3.3a). Export (2.7) still to prove. |
 | NFR-R2 | Sidecar writes are atomic (write to temp, fsync, rename). | P0 | Done | oef_tests: nfr_r2_* (2 tests, incl. kill -9 mid-write); mutation-checked | Atomic write: temp, fsync, rename, fsync dir. |
 | NFR-R3 | Database is a rebuildable cache; "Rebuild from sidecars" restores everything. | P0 | Done | LibraryTests: nfrR3RebuildFromSidecarsRestoresEverything; oef_tests nfr_r3_* | Rebuild in place and from a deleted database restore items, ratings, keywords, IPTC, virtual copies, snapshots, jobs (from sidecars) and collections (collections.json). Volumes must be re-added after deleting the database (bookmarks are library-only, ADR-009). |
 | NFR-R4 | Crash-free sessions at least 99.8%. | P0 | Not started | | |
@@ -290,9 +290,16 @@ Duplicates found: none. Unclear priority: CLR-07, EXP-07, RAW-08, RET-08 (see do
 | 1.3 Golden and perf harness | Done (harness) | `make golden`: CIEDE2000 gate (mean < 1.0, p99/max reported), heat map + actual TIFF on failure, `golden-update` needs CONFIRM=1. 5 colour tests (all 34 Sharma 2005 pairs) + 8 harness tests. Placeholder case synthetic/chart passes at dE 0. `make perf`: best-of-30 timings vs tests/perf/baselines.json, fails > 10%; baseline recorded for Mac16,12-arm64. Waiting on you: RAWs + uncompressed 16-bit sRGB TIFF references (tests/golden/README.md). Device timings need XCTest on a real iPad. |
 | 1.4 Spikes S1–S6 | Not started | Need iPad, Xcode, camera, colorimeter |
 | 3.1 App shell and design system | In progress | Tab bar (5 workspaces), top bar, 380 pt tool panel / iPhone sheet (30% max), filmstrip, left rail, dark and 18% grey tones (WCAG-tested), Metal canvas with pan / pinch / double-tap 100% (GPU read-back tests), precision slider (typed, 10x fine drag, arrows, double-tap reset, VoiceOver adjustable), remappable shortcut map + overlay + menu commands, String Catalog (77 strings). 30 model/renderer tests on Mac (GPU tests also pass on CI runners). CI run #9 (https://github.com/Traianosv/Lumen-Pro/actions/runs/42292477223): 4 iPad UI tests passed on the simulator (navigation, typed slider value, shortcut overlay, engine version). Not yet checked: on-device slider feel with finger, Pencil and keyboard; two-finger fine drag; iPhone sheet; iPadOS ⌘-hold overlay. |
+| 3.3 Ingest | In progress | Split into 3.3a–e (see Sub-steps). 3.3a copy engine done on host. |
 | 3.2 Library and database | In progress (out of phase order, ADR-008) | LIB-02..05 and NFR-R3 done; LIB-01, LIB-06, NFR-P10 need on-device checks; LIB-07 blocked. 10 library tests + 4 OEF bridge tests. |
 | 1.5 OEF v1 | Done | 21 Rust tests; README documents every field |
 
 ## Sub-steps
 
-(none yet)
+| Sub-step | Status | Evidence |
+| --- | --- | --- |
+| 3.3a Copy engine (ING-04, ING-05) | Done (host) | core-rs/ingest: 10 tests; FFI 2 tests; Swift bridge 3 tests; `make perf` NFR-P5 382–591 MB/s |
+| 3.3b Rename + pairing (ING-06, ING-07) | Not started | |
+| 3.3c Sources, previews, selection (ING-01..03) | Not started | Metadata via Apple ImageIO (owner decision 2026-11-08) |
+| 3.3d Import session (ING-08, ING-09, 7.7 storage) | Not started | |
+| 3.3e Ingest sheet UI | Not started | |
